@@ -1434,15 +1434,7 @@
   }
 
   /* Theme & Language Choosers on Final Onboarding Slide (macOS Setup style) */
-  .ob-lang-chooser { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 2px 0 10px; }
-  .ob-lang-opt {
-    padding: 7px 10px; border-radius: 11px; cursor: pointer;
-    border: 1.5px solid var(--border); background: var(--surface);
-    color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 600;
-    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s var(--ease-pop);
-  }
-  .ob-lang-opt:hover { transform: translateY(-1px); }
-  .ob-lang-opt.selected { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .ob-bullets { display: none !important; }
   .ob-theme-chooser { display: flex; gap: 10px; margin-top: 4px; }
   .ob-theme-opt {
     flex: 1; padding: 10px 12px; border-radius: 13px; cursor: pointer;
@@ -2344,6 +2336,79 @@
     background: rgba(255, 255, 255, 0.48);
     background-clip: content-box;
   }
+  /* ==================== Nota Studio Pro Suite (Anomaly, Diff, Lyric, Snapshots, Shortcuts) ==================== */
+  /* Floating Anomaly Quick-Navigator Pill */
+  .anomaly-pill {
+    position: fixed; right: 20px; bottom: 20px; z-index: 260;
+    display: none; align-items: center; gap: 6px;
+    padding: 6px 10px 6px 12px; border-radius: 999px;
+    background: linear-gradient(155deg, rgba(255,255,255,0.72), rgba(255,248,236,0.62));
+    backdrop-filter: saturate(200%) blur(24px); -webkit-backdrop-filter: saturate(200%) blur(24px);
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.11), inset 0 1px 0 rgba(255,255,255,0.9);
+    font-size: 12px; font-weight: 600; color: #b45309;
+    transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), bottom 0.25s ease;
+  }
+  .anomaly-pill.visible { display: inline-flex; }
+  html.dark .anomaly-pill {
+    background: linear-gradient(155deg, rgba(44,36,24,0.78), rgba(28,24,18,0.68));
+    border-color: rgba(251, 191, 36, 0.34); color: #fbbf24;
+  }
+  .anomaly-pill button {
+    border: none; background: rgba(245, 158, 11, 0.14); color: inherit;
+    border-radius: 999px; height: 22px; padding: 0 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .anomaly-pill button:hover { background: rgba(245, 158, 11, 0.28); }
+  .anomaly-msg { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; opacity: 0.9; }
+
+  .save-pop-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 500;
+  }
+  .save-pop-sep { height: 1px; background: rgba(0,0,0,0.07); margin: 4px 6px; }
+  html.dark .save-pop-sep { background: rgba(255,255,255,0.10); }
+
+  /* Diff Highlight (Original vs Edited) */
+  body.diff-compare-on .note-col.note-edited {
+    background: rgba(245, 158, 11, 0.22) !important;
+    box-shadow: 0 0 0 1.5px rgba(217, 119, 6, 0.55);
+    border-radius: 5px;
+  }
+
+  /* Inline Lyric Editor Popover */
+  .lyric-pop {
+    position: fixed; z-index: 520; display: none; align-items: center; gap: 6px;
+    padding: 7px 9px; border-radius: 14px;
+    background: linear-gradient(155deg, rgba(255,255,255,0.88), rgba(246,248,255,0.82));
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 12px 32px rgba(0,0,0,0.16);
+  }
+  .lyric-pop.open { display: inline-flex; }
+  html.dark .lyric-pop { background: rgba(30,32,40,0.92); border-color: rgba(255,255,255,0.16); color: #f5f5f7; }
+  .lyric-pop input {
+    width: 116px; height: 28px; border-radius: 8px; padding: 0 8px; font-size: 13px;
+    border: 1px solid rgba(0,0,0,0.14); background: rgba(255,255,255,0.9); color: #1d1d1f; outline: none;
+  }
+  html.dark .lyric-pop input { background: rgba(15,16,22,0.85); color: #f5f5f7; border-color: rgba(255,255,255,0.18); }
+
+  /* Shortcut Cheatsheet Grid */
+  .sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 10px; font-size: 12.5px; }
+  .sc-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 9px; background: rgba(0,0,0,0.035); }
+  html.dark .sc-item { background: rgba(255,255,255,0.06); }
+  .sc-kbd { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.14); color: #1d1d1f; }
+  html.dark .sc-kbd { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: #f5f5f7; }
+
+  @keyframes measFlashAnim {
+    0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); background: rgba(245,158,11,0.16); }
+    70% { box-shadow: 0 0 0 8px rgba(245,158,11,0); background: rgba(245,158,11,0.08); }
+    100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); background: transparent; }
+  }
+  .measure-box.meas-flash { animation: measFlashAnim 1.4s ease 2; border-radius: 6px; }
+  @media print { .anomaly-pill, .lyric-pop { display: none !important; } }
+  .apple-popover:not(.open), .export-pop:not(.open), .settings-popover:not(.open), .acct-popover:not(.open), .orig-overlay:not(.visible), .auth-overlay:not(.visible) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 </style>
 </head>
 <body>
@@ -2463,8 +2528,8 @@
       <button type="button" class="apple-switch on" id="swAutoCollapsePdf" aria-label="Auto-collapse sidebar on PDF"></button>
     </div>
     <div class="set-row">
-      <span data-i18n="set.autoSave">Auto-save edits</span>
-      <button type="button" class="apple-switch on" id="swAutoSave" aria-label="Auto-save edits"></button>
+      <span>对比原稿高亮</span>
+      <button type="button" class="apple-switch" id="swDiffCompare" aria-label="对比原稿高亮"></button>
     </div>
     <div style="margin-top:8px;">
       <div class="set-group-lbl" data-i18n="set.editorBar" style="margin-bottom:5px;">Editor Bar Mode</div>
@@ -2481,12 +2546,12 @@
     <button type="button" class="set-action-btn" id="btnSettingsIntro">
       <span data-i18n="set.intro">✦ Welcome Guide</span><span style="opacity:0.5;">›</span>
     </button>
+    <button type="button" class="set-action-btn" id="btnSettingsShortcuts">
+      <span>⌨️ 快捷键</span><span style="opacity:0.5;">›</span>
+    </button>
     <button type="button" class="set-action-btn" id="btnSettingsFeedback">
       <span data-i18n="set.feedback">✉ Feedback</span><span style="opacity:0.5;">›</span>
     </button>
-    <div class="set-keys-hint" data-i18n="set.keys">
-      <b>Shortcuts:</b> Space Play/Stop · ↑↓ Pitch · Shift+↑↓ Octave · ←→ Duration · Esc Deselect
-    </div>
   </div>
 </div>
 
@@ -2545,14 +2610,12 @@
             <option value="all">全部声部 (大谱表)</option>
           </select>
         </label>
-        <label class="ctrl"><span>移调</span>
-          <select id="optTranspose">
-            <option value="-12">-12</option><option value="-5">-5</option><option value="-3">-3</option>
-            <option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option>
-            <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>
-            <option value="5">+5</option><option value="7">+7</option><option value="12">+12</option>
-          </select>
-        </label>
+        <select id="optTranspose" style="display:none;">
+          <option value="-12">-12</option><option value="-5">-5</option><option value="-3">-3</option>
+          <option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option>
+          <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>
+          <option value="5">+5</option><option value="7">+7</option><option value="12">+12</option>
+        </select>
         <label class="ctrl"><span>八度</span>
           <select id="optOctaveShift">
             <option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>自动</option>
@@ -2572,6 +2635,41 @@
             <option value="8">8 小节</option>
             <option value="10">10 小节</option>
             <option value="12">12 小节</option>
+          </select>
+        </label>
+        <label class="ctrl"><span>转调</span>
+          <select id="optInstPreset">
+            <option value="orig" selected>原调</option>
+            <option value="maj:0">C 大调</option>
+            <option value="maj:1">G 大调</option>
+            <option value="maj:2">D 大调</option>
+            <option value="maj:3">A 大调</option>
+            <option value="maj:4">E 大调</option>
+            <option value="maj:5">B 大调</option>
+            <option value="maj:6">#F 大调</option>
+            <option value="maj:7">#C 大调</option>
+            <option value="maj:-1">F 大调</option>
+            <option value="maj:-2">bB 大调</option>
+            <option value="maj:-3">bE 大调</option>
+            <option value="maj:-4">bA 大调</option>
+            <option value="maj:-5">bD 大调</option>
+            <option value="maj:-6">bG 大调</option>
+            <option value="maj:-7">bC 大调</option>
+            <option value="min:0">a 小调</option>
+            <option value="min:1">e 小调</option>
+            <option value="min:2">b 小调</option>
+            <option value="min:3">#f 小调</option>
+            <option value="min:4">#c 小调</option>
+            <option value="min:5">#g 小调</option>
+            <option value="min:6">#d 小调</option>
+            <option value="min:7">#a 小调</option>
+            <option value="min:-1">d 小调</option>
+            <option value="min:-2">g 小调</option>
+            <option value="min:-3">c 小调</option>
+            <option value="min:-4">f 小调</option>
+            <option value="min:-5">bb 小调</option>
+            <option value="min:-6">be 小调</option>
+            <option value="min:-7">ba 小调</option>
           </select>
         </label>
         <label class="ctrl"><span>速度 BPM</span><input type="number" id="optBpm" value="100" min="30" max="240"></label>
@@ -2636,130 +2734,72 @@
           <div class="ob-kicker">Welcome to Nota</div>
           <h2 class="ob-title">五线谱转简谱，<br>从未如此优雅。</h2>
           <p class="ob-desc">专为演奏者与编曲者打造的桌面简谱工作站，将自研 AI 深度识谱与出版级排版融为一体。</p>
-          <ul class="ob-bullets">
-            <li>支持 PDF、单张或多张乐谱照片一键连转</li>
-            <li>纯本地高速识别，无需联网与复杂配置</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="1">
           <div class="ob-kicker">AI Co-Creation</div>
           <h2 class="ob-title">多模型协同，<br>倾力共创。</h2>
           <p class="ob-desc">融合前沿视觉识别、乐理校验与桌面交互灵感，由五大 AI 模型协同打造而成。</p>
-          <ul class="ob-bullets">
-            <li>协同 Gemini · DeepSeek · 豆包 · 千问 · KIMI 制作</li>
-            <li>悬停右侧任意 AI 名称即可展开图标与分工</li>
-          </ul>
           <div class="ob-sign-badge">✦ Made by 小面包</div>
         </div>
         <div class="ob-text-slide" data-slide="2">
           <div class="ob-kicker">Neural OMR V7 + V3</div>
           <h2 class="ob-title">双网协同识谱，<br>模糊也能看清。</h2>
           <p class="ob-desc">主识别网络与逐小节高清复核网络双保险，遇到模糊照片自动锐化增强，稳稳拿捏每个音符。</p>
-          <ul class="ob-bullets">
-            <li>左右划动右侧对比框，直观体验五线谱转简谱</li>
-            <li>支持钢琴大谱表与单一旋律自动区分排版</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="3">
           <div class="ob-kicker">Accidentals &amp; 8va</div>
           <h2 class="ob-title">升降重升与 8va，<br>乐理零错漏。</h2>
           <p class="ob-desc">专为高难度乐谱打造 6 类升降号复核与跨行 8va 追踪，还原最真实的演奏音高。</p>
-          <ul class="ob-bullets">
-            <li>完整支持 #、b、♮、重升号 × 与高/低加线音</li>
-            <li>点击右侧记号标签，实时试听音高变化</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="4">
           <div class="ob-kicker">Rhythm &amp; Tuplets</div>
           <h2 class="ob-title">复杂变拍与多连音，<br>拍拍精准。</h2>
           <p class="ob-desc">智能识别全曲变拍与连音节奏型，每个小节时值严格校验，绝不多拍少拍。</p>
-          <ul class="ob-bullets">
-            <li>支持 3/2、2/2(₵)、4/4(C)、5/4、6/8 等全拍号</li>
-            <li>支持 3 / 4 / 5 / 6 / 7 连音与完整连音括号</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="5">
           <div class="ob-kicker">Precision Editing</div>
           <h2 class="ob-title">双音独立精修，<br>即点即听。</h2>
           <p class="ob-desc">点击乐谱上的任意单音或双音/和弦成员，随时微调音高、八度与半拍/一拍时值。</p>
-          <ul class="ob-bullets">
-            <li>在右侧亲手点选上音 / 下音并试着调音高与拍数</li>
-            <li>支持空格键试听、方向键精调与点击改曲名</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="6">
           <div class="ob-kicker">Workspace</div>
           <h2 class="ob-title">侧边栏一键收缩，<br>多谱标签归档。</h2>
           <p class="ob-desc">连续转换多份乐谱自动归档进左侧毛玻璃标签页，悬停即看曲名、调号与 BPM。</p>
-          <ul class="ob-bullets">
-            <li>点击右侧迷你工作台按钮，抢先体验侧边栏收缩</li>
-            <li>收缩状态下圆形浮球实时显示 100/n 精准进度</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="7">
           <div class="ob-kicker">Pro Engraving</div>
           <h2 class="ob-title">分支式专业打谱，<br>乐理与批注全覆盖。</h2>
           <p class="ob-desc">点选整组音符即可展开五大专业制谱分支：音程移调、多连音、首尾点选连线/房子、全套奏法力度，以及上下文字批注与撤销重置。</p>
-          <ul class="ob-bullets">
-            <li>在右侧点击记号按钮，实时体验连音线、渐强与批注</li>
-            <li>支持 Ctrl+Z 撤销、Ctrl+Y 复原与二次确认一键还原原谱</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="8">
           <div class="ob-kicker">Adaptive Bar &amp; Cloud</div>
           <h2 class="ob-title">贴合乐谱中心，<br>云端多端同步。</h2>
           <p class="ob-desc">毛玻璃改谱栏自动跟随右侧乐谱中心平滑移动，侧边栏展开时自然切换为简约图标，绝不遮挡；登录邮箱账号还能通过 Supabase 云端保存乐谱。</p>
-          <ul class="ob-bullets">
-            <li>点击右侧按钮，预览改谱栏跟随乐谱中心自动切换简约/详细</li>
-            <li>可在设置中自由切换「智能简约 / 始终简约 / 始终详细」</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="9">
           <div class="ob-kicker">5 Sound Families</div>
           <h2 class="ob-title">五大乐器音色家族，<br>即点即听实时合成。</h2>
           <p class="ob-desc">内置键盘、拉弦、弹拨、管乐、打击五大合成音色家族，并支持全局音量实时调节与点选音符即时试听。</p>
-          <ul class="ob-bullets">
-            <li>在右侧点击任意乐器家族，现场试听对应音色琶音</li>
-            <li>可在右上角设置面板随时切换音色与调节播放音量</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="10">
           <div class="ob-kicker">Account &amp; Cloud</div>
           <h2 class="ob-title">邮箱账号云同步，<br>换机乐谱永不丢失。</h2>
           <p class="ob-desc">支持真实邮箱验证码注册与忘记密码找回、交互式圆框头像截取，以及基于 Supabase 的跨设备乐谱库持久同步。</p>
-          <ul class="ob-bullets">
-            <li>自动校验邮箱拼写错误与真实邮件域，防止输错收不到信</li>
-            <li>所有已转乐谱与原谱快照自动落盘保存，重启应用无缝续接</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="11">
           <div class="ob-kicker">Original Staff &amp; Time Sig</div>
           <h2 class="ob-title">五线谱原图弹窗对照，<br>点拍号一键变拍补拍。</h2>
           <p class="ob-desc">随时弹出原始导入的五线谱高清原图并同步试听 MIDI；点击曲首或曲中任意拍号即可一键改拍，后续小节自动按拍号补齐休止符。</p>
-          <ul class="ob-bullets">
-            <li>点击右侧拍号标签，预览 2/4、2/2、6/8 自动生成的对应休止符</li>
-            <li>小节内支持按当前拍号前插/后插单个音符，三连音任意音一键取消</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="12">
           <div class="ob-kicker">Smart Save &amp; Ctrl+S</div>
           <h2 class="ob-title">自动保存与 Ctrl+S，<br>每一次灵感稳稳留存。</h2>
           <p class="ob-desc">开启自动保存后，每次改谱都会自动存盘并轻提示「已自动保存」；关闭自动保存时，可随时点右上角「保存」或按 Ctrl+S 手动存档。</p>
-          <ul class="ob-bullets">
-            <li>在右侧体验自动保存与手动 Ctrl+S 切换</li>
-            <li>左侧标签页清晰显示「日期时间 · 歌名」，悬停即看全套乐谱信息</li>
-          </ul>
         </div>
         <div class="ob-text-slide" data-slide="13">
           <div class="ob-kicker" data-i18n="ob.s7.k">Personalize &amp; Export</div>
-          <h2 class="ob-title" data-i18n="ob.s7.t">Choose your look &amp;<br>language.</h2>
-          <p class="ob-desc" data-i18n="ob.s7.d">Switch language and appearance anytime. Sheet paper always stays crisp white, and A4 vector PDF exports in 1.5s.</p>
-          <div class="ob-lang-chooser" id="obLangChooser">
-            <button type="button" class="ob-lang-opt" data-lang="en">English</button>
-            <button type="button" class="ob-lang-opt" data-lang="zh-CN">简体中文</button>
-            <button type="button" class="ob-lang-opt" data-lang="zh-TW">繁體中文</button>
-            <button type="button" class="ob-lang-opt" data-lang="ja">日本語</button>
-          </div>
+          <h2 class="ob-title" data-i18n="ob.s7.t">选择外观，<br>一键导出。</h2>
+          <p class="ob-desc" data-i18n="ob.s7.d">随时切换浅色/深色主题，A4 矢量 PDF 极速导出。</p>
           <div class="ob-theme-chooser">
             <button type="button" class="ob-theme-opt" id="obLightBtn" data-i18n="set.light">☀ Light</button>
             <button type="button" class="ob-theme-opt" id="obDarkBtn" data-i18n="set.dark">☾ Dark</button>
@@ -3303,6 +3343,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/><circle cx="10" cy="9.5" r="1"/><circle cx="10" cy="14.5" r="1"/></svg>
     <span class="ed-lbl">小节/反复</span>
   </button>
+  <button type="button" id="edLyricBtn" title="输入/编辑当前音符歌词 (Enter 自动跳下一音)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+    <span class="ed-lbl">歌词</span>
+  </button>
   <button type="button" data-branch="annot" id="edBrAnnot" title="上下批注" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     <span class="ed-lbl">批注</span>
@@ -3346,6 +3390,7 @@
         <span class="orig-title" id="batchQueueTitle">调整图片顺序与旋转方向</span>
       </div>
       <div class="orig-head-actions">
+        <button type="button" class="btn" id="btnBatchEnhance" title="使用 OpenCV 自动去阴影并增强拍照乐谱黑白对比度">✨ 拍照去阴影增强</button>
         <button type="button" class="btn" id="btnBatchCancel">取消</button>
         <button type="button" class="btn btn-primary" id="btnBatchStart">开始识别</button>
       </div>
@@ -3357,9 +3402,69 @@
 <!-- Feature 25: Multi-Format Export Popover -->
 <div class="export-pop" id="exportMenuPop" role="menu">
   <button type="button" class="export-pop-item" data-exp="pdf-portrait"><span>📄 导出 PDF</span><small>.pdf</small></button>
+  <button type="button" class="export-pop-item" data-exp="pdf-booklet"><span>📚 导出合集 PDF 册子</span><small>全部标签</small></button>
   <button type="button" class="export-pop-item" data-exp="musicxml"><span>🎼 导出 MusicXML</span><small>.musicxml</small></button>
-  <button type="button" class="export-pop-item" data-exp="midi"><span>🎹 导出标准 MIDI</span><small>.mid</small></button>
-  <button type="button" class="export-pop-item" data-exp="png"><span>🖼️ 导出高清长图</span><small>.png</small></button>
+  <button type="button" class="export-pop-item" data-exp="midi"><span>🎵 导出标准 MIDI</span><small>.mid</small></button>
+</div>
+
+<!-- Save Menu Popover (Manual Save + Auto-Save Switch + Local 5-Version Snapshots) -->
+<div class="export-pop" id="saveMenuPop" role="menu" style="min-width:225px;">
+  <button type="button" class="export-pop-item" id="btnSaveNowItem"><span>💾 立即保存</span><small>Ctrl+S</small></button>
+  <button type="button" class="export-pop-item" id="btnSaveSnapshotsItem"><span>🕒 历史快照</span><small>最近 5 份</small></button>
+  <div class="save-pop-sep"></div>
+  <div class="save-pop-row">
+    <span data-i18n="set.autoSave">自动保存</span>
+    <button type="button" class="apple-switch on" id="swAutoSave" aria-label="Auto-save edits"></button>
+  </div>
+</div>
+
+<!-- Anomaly Quick-Navigator Pill -->
+<div class="anomaly-pill" id="anomalyNavPill">
+  <span id="anomalyCountTxt">⚠ 0 处待核对</span>
+  <span class="anomaly-msg" id="anomalyDetailTxt"></span>
+  <button type="button" id="btnAnomPrev" title="上一处异常">‹</button>
+  <button type="button" id="btnAnomNext" title="下一处异常">›</button>
+</div>
+
+<!-- Inline Lyric Editor Popover -->
+<div class="lyric-pop" id="lyricPop">
+  <span style="font-size:11.5px;font-weight:700;opacity:0.7;">词</span>
+  <input type="text" id="lyricPopInput" placeholder="输入歌词..." maxlength="12">
+  <button type="button" class="btn btn-primary" id="lyricPopNext" style="height:28px;padding:0 9px;font-size:11.5px;">下一音 ›</button>
+  <button type="button" class="btn" id="lyricPopClose" style="height:28px;padding:0 7px;font-size:11.5px;">✕</button>
+</div>
+
+<!-- Local Version Snapshots Modal -->
+<div class="auth-overlay" id="snapshotOverlay" role="dialog" aria-modal="true">
+  <div class="auth-card" style="max-width:440px;padding:22px 24px 18px;text-align:left;">
+    <button type="button" class="auth-x" id="snapClose" aria-label="Close">✕</button>
+    <h2 style="font-size:17px;margin-bottom:4px;">🕒 历史版本快照</h2>
+    <p class="auth-sub" style="margin-bottom:12px;">每次保存（Ctrl+S）自动留存最近 5 份本地快照，随时一键回滚。</p>
+    <div id="snapshotList" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Global Shortcut Cheatsheet Modal (? / F1) -->
+<div class="auth-overlay" id="shortcutOverlay" role="dialog" aria-modal="true">
+  <div class="auth-card" style="max-width:520px;padding:22px 24px 20px;text-align:left;">
+    <button type="button" class="auth-x" id="scClose" aria-label="Close">✕</button>
+    <h2 style="font-size:17px;margin-bottom:4px;">⌨️ Nota 快捷键速查</h2>
+    <p class="auth-sub" style="margin-bottom:8px;">选中任意音符后可脱离鼠标高速校谱。</p>
+    <div class="sc-grid">
+      <div class="sc-item"><span>播放 / 暂停</span><span class="sc-kbd">Space</span></div>
+      <div class="sc-item"><span>保存并建快照</span><span class="sc-kbd">Ctrl + S</span></div>
+      <div class="sc-item"><span>撤销 / 重做</span><span class="sc-kbd">Ctrl+Z / Y</span></div>
+      <div class="sc-item"><span>直接改唱名</span><span class="sc-kbd">1 ~ 7</span></div>
+      <div class="sc-item"><span>设为休止符</span><span class="sc-kbd">0 / Del</span></div>
+      <div class="sc-item"><span>前后切换音符</span><span class="sc-kbd">← / →</span></div>
+      <div class="sc-item"><span>升降半音 / 八度</span><span class="sc-kbd">↑↓ / Shift+↑↓</span></div>
+      <div class="sc-item"><span>减半 / 加倍时值</span><span class="sc-kbd">- / =</span></div>
+      <div class="sc-item"><span>切换附点</span><span class="sc-kbd">.</span></div>
+      <div class="sc-item"><span>打开歌词输入</span><span class="sc-kbd">L</span></div>
+      <div class="sc-item"><span>切换原谱分屏</span><span class="sc-kbd">Ctrl + E</span></div>
+      <div class="sc-item"><span>打开本速查表</span><span class="sc-kbd">? / F1</span></div>
+    </div>
+  </div>
 </div>
 
 <!-- 2-Step Sign Out Confirmation Dialog -->
@@ -3458,6 +3563,7 @@
   }
 
   function resolveKey(fifths, keyMode) {
+    if (window._targetKeyOverride && keyMode !== "fixed") return window._targetKeyOverride;
     if (keyMode === "fixed") return FIFTHS_MAP["0"];
     if (keyMode && keyMode !== "auto") {
       for (const k in FIFTHS_MAP) if (FIFTHS_MAP[k].name.toLowerCase() === keyMode.toLowerCase()) return FIFTHS_MAP[k];
@@ -3796,6 +3902,8 @@
         const meas = it.meas;
         const mBox = document.createElement("div");
         mBox.className = "measure-box";
+        mBox.dataset.measNum = String((meas.Index != null ? meas.Index : 0) + 1);
+        mBox.dataset.measNum = String((meas.Index != null ? meas.Index : 0) + 1);
 
         const mh = document.createElement("div");
         mh.className = "measure-header-marks";
@@ -4204,14 +4312,17 @@
     lastSlurPairs = slurPairsToDraw;
     lastIsGrand = isGrand;
     if (hadContent) {
-      runAutoLayoutAuditor(slurPairsToDraw, isGrand);
-      container.style.minHeight = "";
-      if (scroller) scroller.scrollTop = prevScrollTop;
+      requestAnimationFrame(() => {
+        runAutoLayoutAuditor(slurPairsToDraw, isGrand);
+        container.style.minHeight = "";
+        if (scroller) scroller.scrollTop = prevScrollTop;
+      });
     } else {
       requestAnimationFrame(() => {
         runAutoLayoutAuditor(slurPairsToDraw, isGrand);
       });
     }
+    if (typeof window.NotaAfterRenderScore === "function") window.NotaAfterRenderScore();
     return null;
   }
 
@@ -4232,7 +4343,8 @@
   function getTrueInkBounds(rootEl) {
     const r0 = rootEl.getBoundingClientRect();
     let top = r0.top, bot = r0.bottom;
-    const nodes = rootEl.querySelectorAll(".note-col, .chord-stack, .volta-bracket, .measure-hairpin, .note-dyn, .zone-low-dots, .measure-header-marks, .barline-left, .barline-right");
+    // Only check elements that can protrude beyond the row box (avoids 15,000+ forced reflows per keypress!)
+    const nodes = rootEl.querySelectorAll(".volta-bracket, .measure-hairpin, .note-dyn, .measure-header-marks");
     for (let i = 0; i < nodes.length; i++) {
       const r = nodes[i].getBoundingClientRect();
       if (r.height > 0.5) {
@@ -4243,19 +4355,28 @@
     return { top, bottom: bot, boxTop: r0.top, boxBottom: r0.bottom };
   }
 
+  let _auditRafId = 0;
   function runAutoLayoutAuditor(slurPairs, isGrand) {
+    if (_auditRafId) cancelAnimationFrame(_auditRafId);
+    _auditRafId = requestAnimationFrame(() => {
+      _auditRafId = 0;
+      _runAutoLayoutAuditorNow(slurPairs, isGrand);
+    });
+  }
+  function _runAutoLayoutAuditorNow(slurPairs, isGrand) {
     const container = el("systemsContainer");
     if (!container) return;
     const sysRows = Array.from(container.querySelectorAll(".system-row"));
     if (!sysRows.length) return;
 
-    // Pass 1: Equalize per-track staff-row heights within every system (zero overflow + dead-level baselines!)
-    for (const sysRow of sysRows) {
+    // Pass 1A (WRITE reset batch — zero interleaved reads!)
+    const sysData = sysRows.map(sysRow => {
       sysRow.style.marginTop = "";
       sysRow.style.paddingTop = "";
       sysRow.classList.remove("print-page-break");
       const mBoxes = Array.from(sysRow.querySelectorAll(".measure-box"));
       const maxTracks = mBoxes.reduce((mx, mb) => Math.max(mx, mb.querySelectorAll(".staff-row").length), 1);
+      const tracks = [];
       for (let ti = 0; ti < maxTracks; ti++) {
         const trackRows = [];
         for (const mb of mBoxes) {
@@ -4266,43 +4387,39 @@
             trackRows.push(sr);
           }
         }
+        tracks.push(trackRows);
+      }
+      return { sysRow, mBoxes, maxTracks, tracks };
+    });
+
+    // Pass 1B (READ all heights in one single layout pass!)
+    for (const sd of sysData) {
+      sd.trackMaxH = sd.tracks.map(trackRows => {
         let maxH = 58;
         for (const sr of trackRows) {
           const h = Math.ceil(sr.getBoundingClientRect().height);
           if (h > maxH) maxH = h;
         }
-        for (const sr of trackRows) sr.style.minHeight = maxH + "px";
-      }
-
-      // Verify intra-system clearance between Staff 1 (RH) and Staff 2 (LH) on grand staves
-      if (maxTracks >= 2) {
-        let maxBot0 = -1e9, minTop1 = 1e9;
-        for (const mb of mBoxes) {
-          const srs = mb.querySelectorAll(".staff-row");
-          if (srs.length >= 2) {
-            const b0 = getTrueInkBounds(srs[0]);
-            const b1 = getTrueInkBounds(srs[1]);
-            if (b0.bottom > maxBot0) maxBot0 = b0.bottom;
-            if (b1.top < minTop1) minTop1 = b1.top;
-          }
-        }
-        const staffGap = minTop1 - maxBot0;
-        if (staffGap < LAYOUT_PARAMS.grandStaffGap) {
-          const extra = Math.ceil(LAYOUT_PARAMS.grandStaffGap - staffGap + 4);
-          for (const mb of mBoxes) {
-            const sr1 = mb.querySelectorAll(".staff-row")[1];
-            if (sr1) sr1.style.marginTop = (LAYOUT_PARAMS.grandStaffGap + extra) + "px";
-          }
-        }
-      }
-
-      // Guard top overhang (tall 3-4 note chords / Volta brackets never protrude above their own system-row!)
-      const bSys = getTrueInkBounds(sysRow);
-      const overhang = bSys.boxTop - bSys.top;
-      if (overhang > 0) {
-        sysRow.style.paddingTop = Math.ceil(overhang + 10) + "px";
-      }
+        return maxH;
+      });
     }
+
+    // Pass 1C (WRITE all minHeights in one batch!)
+    for (const sd of sysData) {
+      sd.tracks.forEach((trackRows, ti) => {
+        const mh = sd.trackMaxH[ti] + "px";
+        for (const sr of trackRows) sr.style.minHeight = mh;
+      });
+    }
+
+    // Pass 1D (READ top overhang in one batch, then WRITE)
+    const overhangs = sysData.map(sd => {
+      const bSys = getTrueInkBounds(sd.sysRow);
+      return bSys.boxTop - bSys.top;
+    });
+    sysData.forEach((sd, idx) => {
+      if (overhangs[idx] > 0) sd.sysRow.style.paddingTop = Math.ceil(overhangs[idx] + 10) + "px";
+    });
 
     // Pass 2: Iterative inter-system collision detection & auto-expansion loop (until 0 overlaps remain!)
     const isRowDense = (sr) => {
@@ -6271,8 +6388,10 @@
         mkSec("反复跳转记号",
           ["D.C.", "D.S.", "Fine", "Coda ⊕", "Segno 𝄋"].map(x => mkBtn("expr:" + x, x, ref.ExpressionText === x ? " active" : "")).join("")
         ) +
-        mkSec("小节增删",
-          mkBtn("meas:before", "+ 在此小节前插入") + mkBtn("meas:after", "+ 在此小节后插入") +
+        mkSec("小节增删与批量操作",
+          mkBtn("meas:before", "+ 前插小节") + mkBtn("meas:after", "+ 后插小节") +
+          mkBtn("meas:copy", "📋 复制小节") + mkBtn("meas:paste", "📥 粘贴到后方") +
+          mkBtn("meas:merge", "🔗 合并下一小节") +
           mkBtn("meas:delete", "删除当前小节", " danger")
         );
     } else if (branch === "annot") {
@@ -6387,6 +6506,40 @@
       targets.forEach(n => { if (annotPosPref === "bottom") n.AnnotationBottom = ""; else n.AnnotationTop = ""; });
       renderScore(); closeBranchPop(); edToast("已清除批注");
     }
+    else if (act === "meas:copy") {
+      const loc = findEventLocation(selectedEvent);
+      if (loc) { window._copiedMeasure = JSON.parse(JSON.stringify(loc.meas)); edToast("已复制第 " + (loc.mIdx + 1) + " 小节"); }
+    }
+    else if (act === "meas:paste") {
+      const loc = findEventLocation(selectedEvent);
+      if (!window._copiedMeasure) { edToast("请先复制一个小节"); return; }
+      if (loc && SCORE && SCORE.Parts && SCORE.Parts[0]) {
+        pushEditHistory();
+        const clone = JSON.parse(JSON.stringify(window._copiedMeasure));
+        let maxId = 100000;
+        SCORE.Parts[0].Measures.forEach(mm => (mm.Events || []).forEach(ev => { if ((ev.Id || 0) >= maxId) maxId = ev.Id + 1; }));
+        (clone.Events || []).forEach(ev => { ev.Id = ++maxId; });
+        SCORE.Parts[0].Measures.splice(loc.mIdx + 1, 0, clone);
+        SCORE.Parts[0].Measures.forEach((mm, idx) => { mm.Index = idx; mm.Number = String(idx + 1); });
+        renderScore(); closeBranchPop(); edToast("已粘贴小节到第 " + (loc.mIdx + 2) + " 小节");
+      }
+    }
+    else if (act === "meas:merge") {
+      const loc = findEventLocation(selectedEvent);
+      if (loc && SCORE && SCORE.Parts && SCORE.Parts[0] && loc.mIdx + 1 < SCORE.Parts[0].Measures.length) {
+        pushEditHistory();
+        const curM = SCORE.Parts[0].Measures[loc.mIdx];
+        const nxtM = SCORE.Parts[0].Measures[loc.mIdx + 1];
+        const shiftB = (curM.Beats || 4) * (4.0 / (curM.BeatType || 4));
+        (nxtM.Events || []).forEach(ev => {
+          ev.StartBeat = Math.round(((ev.StartBeat || 0) + shiftB) * 1000) / 1000;
+          curM.Events.push(ev);
+        });
+        SCORE.Parts[0].Measures.splice(loc.mIdx + 1, 1);
+        SCORE.Parts[0].Measures.forEach((mm, idx) => { mm.Index = idx; mm.Number = String(idx + 1); });
+        renderScore(); closeBranchPop(); edToast("已将下一小节合并入当前小节");
+      } else { edToast("当前已是最后一小节"); }
+    }
   });
 
   // Wire Branch buttons on #noteEditorBar
@@ -6497,7 +6650,7 @@
   let closeAllApplePopovers = () => {};
   function syncAllApplePopovers() { _popoverSyncFns.forEach(fn => fn()); }
   function initApplePopovers() {
-    const ids = ["optKeyMode", "optStaffMode", "optTranspose", "optOctaveShift", "optMeasuresPerLine", "optTimbre", "optMuteStaff", "optLanguage"];
+    const ids = ["optKeyMode", "optStaffMode", "optOctaveShift", "optMeasuresPerLine", "optInstPreset", "optTimbre", "optMuteStaff", "optLanguage"];
     const allPopPairs = [];
     const closeAll = (exceptWrap) => {
       allPopPairs.forEach(p => {
@@ -6766,23 +6919,6 @@
         wind: ["Wind", "Flute · Dizi · Clarinet"],
         percussion: ["Percussion", "Music Box · Marimba · Celesta"]
       },
-      "timbre.subs": {
-        piano: ["Concert Grand Piano", "Warm acoustic hammer & sustain"],
-        epiano: ["Electric Piano", "Glassy Rhodes tine & smooth body"],
-        harpsichord: ["Harpsichord", "Crisp Baroque plucked strings"],
-        violin: ["Solo Violin", "Bright expressive bowed singing"],
-        erhu: ["Chinese Erhu", "Sweet silk-string nasal resonance"],
-        cello: ["Cello", "Deep warm low-mid resonance"],
-        guitar: ["Classical Guitar", "Mellow nylon-string pluck"],
-        guzheng: ["Chinese Guzheng", "Bright silk-steel shimmering ring"],
-        harp: ["Concert Harp", "Ethereal crystalline sustain"],
-        flute: ["Concert Flute", "Pure airy singing tone"],
-        dizi: ["Bamboo Dizi", "Bright crisp membrane shimmer"],
-        clarinet: ["Clarinet", "Warm hollow woody tone"],
-        musicbox: ["Music Box", "Sparkling metallic tine chime"],
-        marimba: ["Marimba", "Warm woody rosewood mallet"],
-        celesta: ["Celesta", "Dreamy soft-felt bell shimmer"]
-      },
       "set.clickAudition": "Audition on note click", "set.expressivePlay": "Expressive Emotion Playback", "set.metronome": "Metronome Click", "set.muteStaff": "Hand Practice", "set.warmPaper": "Eye-care Warm Paper", "set.layout": "Layout & Export", "set.measNum": "Show measure numbers",
       "set.autoCollapse": "Auto-collapse sidebar on PDF", "set.autoSave": "Auto-save edits", "set.editorBar": "Editor Bar Mode", "set.edAuto": "Auto", "set.edCompact": "Compact", "set.edDetailed": "Detailed", "set.about": "About & Help", "set.intro": "✦ Welcome Guide", "set.feedback": "✉ Feedback",
       "set.keys": "<b>Shortcuts:</b> Space Play/Pause · ←→ Prev/Next Note · Shift+←→ ±0.5 Beat · ↑↓ Pitch · 1-7/0 Note/Rest · Ctrl+S Save · Ctrl+Z/Y Undo/Redo · Esc Close",
@@ -6804,20 +6940,20 @@
       "ob.meters": { "68": ["6/8", "6/8 Compound (6 eighths)"], "22": ["2/2 (₵)", "2/2 Cut Time (2 half notes)"], "54": ["5/4", "5/4 Irregular (3 + 2 quarters)"], "32": ["3/2", "3/2 Slow Triple (3 half notes)"], "tup5": ["5-Tuplet", "Quintuplet (5 sixteenths = 1 beat, 4/4)"] },
       "ob.ed": { top: "Top", bot: "Bottom", up: "Pitch +1", durs: ["+0.5 Beat", "+1 Beat", "Reset"], play: "♪ Play" },
       "ob.slides": [
-        { k: "Welcome to Nota", t: "Staff to Jianpu,<br>reimagined.", d: "A native desktop sheet music studio uniting self-trained neural OMR with publication-grade numbered notation.", b: ["Convert PDFs or multi-page score photos in one click", "100% local high-speed recognition, no cloud needed"], h: "Click the icon for a welcome chord · Move cursor for 3D tilt" },
-        { k: "AI Co-Creation", t: "Crafted with five<br>AI models.", d: "Combining visual OMR, music-theory verification, and Apple-inspired interaction design in collaboration with five AI models.", b: ["Co-created with Gemini · DeepSeek · Doubao · Qwen · KIMI", "Hover any AI pill on the right to view its official icon & role"], h: "Hover any AI name to reveal its official icon" },
-        { k: "Neural OMR V8 + V4", t: "Dual-network OMR,<br>sharp even on blur.", d: "Main recognition + zoomed measure-by-measure verification automatically sharpens blurry scans and preserves grand staves.", b: ["Slide across the preview on the right to compare Staff & Jianpu", "Auto-separates Piano Grand Staff and single-line melodies"], h: "Drag horizontally to compare Staff vs. Jianpu" },
-        { k: "Accidentals & 8va", t: "Accidentals & 8va,<br>musically exact.", d: "6-class accidental auditor (#, b, ♮, double-sharp ×, double-flat bb) with cross-system 8va octave tracking.", b: ["Full support for #, b, ♮, × and high/low ledger lines", "Click any symbol on the right to hear its pitch live"], h: "Click symbols above to preview pitch & notation" },
-        { k: "Rhythm & Tuplets", t: "Complex meters &<br>tuplets in sync.", d: "Accurate meter-change tracking and strict measure-by-measure beat integrity down to 32nd-note passages.", b: ["Supports 3/2, 2/2(₵), 4/4(C), 5/4, 6/8 and more", "Supports 3 / 4 / 5 / 6 / 7-tuplets with clean brackets"], h: "Click meters & tuplets to preview rhythm patterns" },
-        { k: "Precision Editing", t: "Edit every chord note,<br>audition live.", d: "Click any single note or double-stop chord tone to tweak pitch, octave, and ±0.5 / +1 beat duration on the fly.", b: ["Click top/bottom chord notes on the right to edit & listen", "Space to play/stop · Arrow keys to fine-tune · Click title to rename"], h: "Click top/bottom note to test editing & playback" },
-        { k: "Workspace", t: "Collapsible sidebar &<br>multi-score tabs.", d: "Convert multiple scores seamlessly — each score archives into a frosted-glass tab with hover summary cards.", b: ["Click the mini studio on the right to collapse the sidebar", "Collapsed circular button shows exact 100/n progress & ETA"], h: "Click the mini workspace to test sidebar collapse" },
-        { k: "Pro Engraving", t: "Branch-based editing,<br>marks & annotations.", d: "Select any whole note or chord group to open 5 music engraving branches: intervals, tuplets, start-to-end slurs/voltas, dynamics, and above/below annotations.", b: ["Click the demo buttons on the right to toggle slurs, dynamics & annotations", "Supports Ctrl+Z Undo, Ctrl+Y Redo, and 2-step Reset All"], h: "Click notation buttons above to preview live markings" },
-        { k: "Adaptive Bar & Cloud", t: "Tracks score center &<br>syncs to the cloud.", d: "The Liquid Glass editor bar glides smoothly with the score center and auto-compacts into icons when the sidebar is open. Sign in with email to sync scores across devices.", b: ["Toggle the sidebar on the right to see the bar glide & morph", "Choose Auto, Compact, or Detailed mode anytime in Settings"], h: "Click to toggle sidebar and preview adaptive compact mode" },
-        { k: "5 Sound Families", t: "Five instrument families,<br>live synthesis.", d: "Built-in Keyboard, Strings, Plucked, Wind, and Percussion sound engines with real-time master volume and click-to-audition.", b: ["Click any instrument family on the right to audition a live arpeggio", "Switch timbre and adjust volume anytime in Settings"], h: "Click any instrument family to hear its synthesized timbre" },
-        { k: "Account & Cloud", t: "Email cloud sync &<br>circular avatar.", d: "Register with real EmailJS verification, crop your circular avatar interactively, and sync your entire score library across devices via Supabase.", b: ["Smart email typo & real DNS MX domain checker built in", "Scores & original snapshots auto-save to disk and cloud"], h: "Manage profile, password & cloud sync from the top avatar button" },
-        { k: "Original Staff & Time Sig", t: "Original staff popup &<br>one-click meter change.", d: "Pop open the original uploaded Western staff pages anytime while listening to MIDI. Click any time signature to change meter and auto-pad beats across following measures.", b: ["Click the time signatures on the right to preview 2/4, 2/2 & 6/8 auto-padding", "Insert single notes per meter and cancel any tuplet from any note inside it"], h: "Click a meter above to preview automatic beat-unit padding" },
-        { k: "Smart Save & Ctrl+S", t: "Auto-save or manual<br>Ctrl+S at your choice.", d: "With Auto-save ON, every edit saves automatically with a subtle toast. Turn it OFF to save manually anytime via the Save button or Ctrl+S.", b: ["Toggle Auto-save on the right and test simulated edits or Ctrl+S", "Sidebar tabs clearly display Date/Time + Song Title with full hover details"], h: "Try toggling Auto-save and testing Save (Ctrl+S)" },
-        { k: "Personalize & Export", t: "Choose your language<br>& appearance.", d: "Sheet paper always stays crisp white even in Dark Mode. Click Export PDF for an instant 1.5s A4 vector score.", b: [], h: "Switch language or theme · Click A4 card to preview export" }
+        { k: "Welcome to Nota", t: "Staff to Jianpu,<br>reimagined.", d: "A native desktop sheet music studio uniting self-trained neural OMR with publication-grade numbered notation.", h: "Click the icon for a welcome chord · Move cursor for 3D tilt" },
+        { k: "AI Co-Creation", t: "Crafted with five<br>AI models.", d: "Combining visual OMR, music-theory verification, and Apple-inspired interaction design in collaboration with five AI models.", h: "Hover any AI name to reveal its official icon" },
+        { k: "Neural OMR V8 + V4", t: "Dual-network OMR,<br>sharp even on blur.", d: "Main recognition + zoomed measure-by-measure verification automatically sharpens blurry scans and preserves grand staves.", h: "Drag horizontally to compare Staff vs. Jianpu" },
+        { k: "Accidentals & 8va", t: "Accidentals & 8va,<br>musically exact.", d: "6-class accidental auditor (#, b, ♮, double-sharp ×, double-flat bb) with cross-system 8va octave tracking.", h: "Click symbols above to preview pitch & notation" },
+        { k: "Rhythm & Tuplets", t: "Complex meters &<br>tuplets in sync.", d: "Accurate meter-change tracking and strict measure-by-measure beat integrity down to 32nd-note passages.", h: "Click meters & tuplets to preview rhythm patterns" },
+        { k: "Precision Editing", t: "Edit every chord note,<br>audition live.", d: "Click any single note or double-stop chord tone to tweak pitch, octave, and ±0.5 / +1 beat duration on the fly.", h: "Click top/bottom note to test editing & playback" },
+        { k: "Workspace", t: "Collapsible sidebar &<br>multi-score tabs.", d: "Convert multiple scores seamlessly — each score archives into a frosted-glass tab with hover summary cards.", h: "Click the mini workspace to test sidebar collapse" },
+        { k: "Pro Engraving", t: "Branch-based editing,<br>marks & annotations.", d: "Select any whole note or chord group to open 5 music engraving branches: intervals, tuplets, start-to-end slurs/voltas, dynamics, and above/below annotations.", h: "Click notation buttons above to preview live markings" },
+        { k: "Adaptive Bar & Cloud", t: "Tracks score center &<br>syncs to the cloud.", d: "The Liquid Glass editor bar glides smoothly with the score center and auto-compacts into icons when the sidebar is open.", h: "Click to toggle sidebar and preview adaptive compact mode" },
+        { k: "5 Sound Families", t: "Five instrument families,<br>live synthesis.", d: "Built-in Keyboard, Strings, Plucked, Wind, and Percussion sound engines with real-time master volume and click-to-audition.", h: "Click any instrument family to hear its synthesized timbre" },
+        { k: "Account & Cloud", t: "Email cloud sync &<br>circular avatar.", d: "Register with real EmailJS verification, crop your circular avatar interactively, and sync your entire score library across devices via Supabase.", h: "Manage profile, password & cloud sync from the top avatar button" },
+        { k: "Original Staff & Time Sig", t: "Original staff popup &<br>one-click meter change.", d: "Pop open the original uploaded Western staff pages anytime while listening to MIDI.", h: "Click a meter above to preview automatic beat-unit padding" },
+        { k: "Smart Save & Ctrl+S", t: "Auto-save or manual<br>Ctrl+S at your choice.", d: "With Auto-save ON, every edit saves automatically with a subtle toast.", h: "Try toggling Auto-save and testing Save (Ctrl+S)" },
+        { k: "Personalize & Export", t: "Choose your look<br>& export.", d: "Sheet paper always stays crisp white even in Dark Mode.", h: "Switch language or theme · Click A4 card to preview export" }
       ]
     },
     "zh-CN": {
@@ -6829,23 +6965,6 @@
         plucked: ["弹拨乐器", "吉他 · 古筝 · 竖琴"],
         wind: ["管乐器", "长笛 · 竹笛 · 单簧管"],
         percussion: ["打击乐器", "八音盒 · 马林巴 · 钢片琴"]
-      },
-      "timbre.subs": {
-        piano: ["音乐会大钢琴", "温暖琴槌与自然延音"],
-        epiano: ["电钢琴", "清亮电钢铃音与柔润琴身"],
-        harpsichord: ["羽管键琴", "清脆巴洛克拨弦音色"],
-        violin: ["小提琴", "明亮富有歌唱性的独奏弦乐"],
-        erhu: ["二胡", "细腻甜美丝弦共鸣与滑音"],
-        cello: ["大提琴", "浑厚温暖低音区箱体共鸣"],
-        guitar: ["古典吉他", "柔美尼龙弦指弹木质余韵"],
-        guzheng: ["古筝", "清脆义甲拨弦与悠长泛音"],
-        harp: ["音乐会竖琴", "空灵晶莹的泛音共鸣"],
-        flute: ["长笛", "纯净柔美的空气感高音"],
-        dizi: ["竹笛", "清亮竹膜脆响与灵动气息"],
-        clarinet: ["单簧管", "温润圆润的木管奇次泛音"],
-        musicbox: ["八音盒", "晶莹清脆的金属音梳"],
-        marimba: ["马林巴", "温厚红木琴键柔和敲击"],
-        celesta: ["钢片琴", "梦幻柔绒槌星光钟声"]
       },
       "set.clickAudition": "点选音符自动试听", "set.expressivePlay": "乐曲情感起伏演奏", "set.metronome": "节拍器伴奏", "set.muteStaff": "分手练习", "set.warmPaper": "护眼暖纸谱面", "set.layout": "排版与导出", "set.measNum": "显示小节号",
       "set.autoCollapse": "导出 PDF 自动收起侧边栏", "set.autoSave": "自动保存修改", "set.editorBar": "改谱栏显示模式", "set.edAuto": "智能简约", "set.edCompact": "始终简约", "set.edDetailed": "始终详细", "set.about": "关于与帮助", "set.intro": "✦ 软件欢迎介绍", "set.feedback": "✉ 意见反馈",
@@ -6868,20 +6987,20 @@
       "ob.meters": { "68": ["6/8", "6/8 复合拍（6 个八分音符）"], "22": ["2/2 (₵)", "2/2 切分拍（2 个二分音符）"], "54": ["5/4", "5/4 混合拍（3+2 五拍）"], "32": ["3/2", "3/2 慢板拍（3 个二分音符）"], "tup5": ["5连音", "4/4 拍五连音（5 个十六分 = 1 拍）"] },
       "ob.ed": { top: "上音", bot: "下音", up: "音高 +1", durs: ["+0.5拍", "+1拍", "还原拍"], play: "♪ 试听" },
       "ob.slides": [
-        { k: "Welcome to Nota", t: "五线谱转简谱，<br>从未如此优雅。", d: "专为演奏者与编曲者打造的桌面简谱工作站，将自研 AI 深度识谱与出版级排版融为一体。", b: ["支持 PDF、单张或多张乐谱照片一键连转", "纯本地高速识别，无需联网与复杂配置"], h: "点击图标试听开场和弦 · 移动鼠标体验磁吸" },
-        { k: "AI Co-Creation", t: "多模型协同，<br>倾力共创。", d: "融合前沿视觉识别、乐理校验与桌面交互灵感，由五大 AI 模型协同打造而成。", b: ["协同 Gemini · DeepSeek · 豆包 · 千问 · KIMI 制作", "悬停右侧任意 AI 名称即可展开官方图标与分工"], h: "将鼠标悬停在任意 AI 名称上展开真实图标" },
-        { k: "Neural OMR V8 + V4", t: "双网协同识谱，<br>模糊也能看清。", d: "主识别网络与逐小节高清复核网络双保险，遇到模糊照片自动锐化增强，稳稳拿捏每个音符。", b: ["左右划动右侧对比框，直观体验五线谱转简谱", "支持钢琴大谱表与单一旋律自动区分排版"], h: "左右滑动鼠标，实时对比五线谱与简谱" },
-        { k: "Accidentals & 8va", t: "升降重升与 8va，<br>乐理零错漏。", d: "专为高难度乐谱打造 6 类升降号复核与跨行 8va 追踪，还原最真实的演奏音高。", b: ["完整支持 #、b、♮、重升号 × 与高/低加线音", "点击右侧记号标签，实时试听音高变化"], h: "点击上方乐理记号，实时变形并试听音高" },
-        { k: "Rhythm & Tuplets", t: "复杂变拍与多连音，<br>拍拍精准。", d: "智能识别全曲变拍与连音节奏型，每个小节时值严格校验，绝不多拍少拍。", b: ["支持 3/2、2/2(₵)、4/4(C)、5/4、6/8 等全拍号", "支持 3 / 4 / 5 / 6 / 7 连音与完整连音括号"], h: "点击切换不同拍号与连音，预览简谱节拍形态" },
-        { k: "Precision Editing", t: "双音独立精修，<br>即点即听。", d: "点击乐谱上的任意单音或双音/和弦成员，随时微调音高、八度与半拍/一拍时值。", b: ["在右侧亲手点选上音 / 下音并试着调音高与拍数", "支持空格键试听、方向键精调与点击改曲名"], h: "亲手点击上音/下音，试试修改音高和试听" },
-        { k: "Workspace", t: "侧边栏一键收缩，<br>多谱标签归档。", d: "连续转换多份乐谱自动归档进左侧毛玻璃标签页，悬停即看曲名、调号与 BPM。", b: ["点击右侧迷你工作台按钮，抢先体验侧边栏收缩", "收缩状态下圆形浮球实时显示 100/n 精准进度"], h: "点击迷你工作台，体验侧边栏收缩成进度浮球" },
-        { k: "Pro Engraving", t: "分支式专业打谱，<br>乐理与批注全覆盖。", d: "点选整组音符即可展开五大专业制谱分支：音程移调、多连音、首尾点选连线/房子、全套奏法力度，以及上下文字批注与撤销重置。", b: ["点击右侧记号按钮，实时体验连音线、渐强与文字批注", "支持 Ctrl+Z 撤销、Ctrl+Y 复原与二次确认一键还原原谱"], h: "点击上方记号按钮，实时预览简谱与批注变化" },
-        { k: "Adaptive Bar & Cloud", t: "贴合乐谱中心，<br>云端多端同步。", d: "毛玻璃改谱栏自动跟随右侧乐谱中心平滑移动，侧边栏展开时自然切换为简约图标，绝不遮挡；登录邮箱账号还能云端保存乐谱。", b: ["点击右侧按钮，预览改谱栏跟随中心自动切换简约/详细", "可在设置中自由切换「智能简约 / 始终简约 / 始终详细」"], h: "点击切换侧边栏，体验毛玻璃改谱栏居中与简约变形" },
-        { k: "5 Sound Families", t: "五大乐器音色家族，<br>即点即听实时合成。", d: "内置键盘、拉弦、弹拨、管乐、打击五大合成音色家族，支持全局音量实时调节与点选音符即时试听。", b: ["点击右侧任意乐器家族，现场试听对应音色琶音", "可在右上角设置面板随时切换音色与调节播放音量"], h: "点击任意乐器家族，实时试听合成音色琶音" },
-        { k: "Account & Cloud", t: "邮箱账号云同步，<br>换机乐谱永不丢失。", d: "支持真实邮箱验证码注册与忘记密码找回、交互式圆框头像截取，以及基于 Supabase 的跨设备乐谱库持久同步。", b: ["自动校验邮箱拼写错误与真实邮件域，防止输错收不到信", "所有已转乐谱与原谱快照自动落盘保存，重启无缝续接"], h: "随时点击左上角头像按钮管理个人资料与云端乐谱" },
-        { k: "Original Staff & Time Sig", t: "五线谱原图弹窗对照，<br>点拍号一键变拍补拍。", d: "随时弹出原始导入的五线谱高清原图并同步试听 MIDI；点击曲首或曲中任意拍号即可一键改拍，后续小节自动按拍号补齐休止符。", b: ["点击右侧拍号标签，预览 2/4、2/2、6/8 自动生成的对应休止符", "小节内支持按当前拍号前插/后插单个音符，连音任意音一键取消"], h: "点击上方拍号，预览一键变拍与自动按拍号补齐休止符" },
-        { k: "Smart Save & Ctrl+S", t: "自动保存与 Ctrl+S，<br>每一次灵感稳稳留存。", d: "开启自动保存后，每次改谱都会自动存盘并轻提示「已自动保存」；关闭自动保存时，可随时点右上角「保存」或按 Ctrl+S 手动存档。", b: ["在右侧体验自动保存与手动 Ctrl+S 切换", "左侧标签页清晰显示「日期时间 · 歌名」，悬停即看全套乐谱信息"], h: "试着开关自动保存并点击模拟改音 / Ctrl+S" },
-        { k: "Personalize & Export", t: "选择语言与外观，<br>秒出高清 PDF。", d: "深色模式下乐谱纸张依然保持纯净白纸黑字；点击「导出 PDF」1.5 秒后台直出 A4 矢量文件。", b: [], h: "左侧可实时切换语言与深浅色 · 点击卡片预览导出" }
+        { k: "Welcome to Nota", t: "五线谱转简谱，<br>从未如此优雅。", d: "专为演奏者与编曲者打造的桌面简谱工作站，将自研 AI 深度识谱与出版级排版融为一体。", h: "点击图标试听开场和弦 · 移动鼠标体验磁吸" },
+        { k: "AI Co-Creation", t: "多模型协同，<br>倾力共创。", d: "融合前沿视觉识别、乐理校验与桌面交互灵感，由五大 AI 模型协同打造而成。", h: "将鼠标悬停在任意 AI 名称上展开真实图标" },
+        { k: "Neural OMR V8 + V4", t: "双网协同识谱，<br>模糊也能看清。", d: "主识别网络与逐小节高清复核网络双保险，遇到模糊照片自动锐化增强，稳稳拿捏每个音符。", h: "左右滑动鼠标，实时对比五线谱与简谱" },
+        { k: "Accidentals & 8va", t: "升降重升与 8va，<br>乐理零错漏。", d: "专为高难度乐谱打造 6 类升降号复核与跨行 8va 追踪，还原最真实的演奏音高。", h: "点击上方乐理记号，实时变形并试听音高" },
+        { k: "Rhythm & Tuplets", t: "复杂变拍与多连音，<br>拍拍精准。", d: "智能识别全曲变拍与连音节奏型，每个小节时值严格校验，绝不多拍少拍。", h: "点击切换不同拍号与连音，预览简谱节拍形态" },
+        { k: "Precision Editing", t: "双音独立精修，<br>即点即听。", d: "点击乐谱上的任意单音或双音/和弦成员，随时微调音高、八度与半拍/一拍时值。", h: "亲手点击上音/下音，试试修改音高和试听" },
+        { k: "Workspace", t: "侧边栏一键收缩，<br>多谱标签归档。", d: "连续转换多份乐谱自动归档进左侧毛玻璃标签页，悬停即看曲名、调号与 BPM。", h: "点击迷你工作台，体验侧边栏收缩成进度浮球" },
+        { k: "Pro Engraving", t: "分支式专业打谱，<br>乐理与批注全覆盖。", d: "点选整组音符即可展开五大专业制谱分支：音程移调。", h: "点击上方记号按钮，实时预览简谱与批注变化" },
+        { k: "Adaptive Bar & Cloud", t: "贴合乐谱中心，<br>云端多端同步。", d: "毛玻璃改谱栏自动跟随右侧乐谱中心平滑移动。", h: "点击切换侧边栏，体验毛玻璃改谱栏居中与简约变形" },
+        { k: "5 Sound Families", t: "五大乐器音色家族，<br>即点即听实时合成。", d: "内置键盘、拉弦、弹拨、管乐、打击五大合成音色家族，支持全局音量实时调节与点选音符即时试听。", h: "点击任意乐器家族，实时试听合成音色琶音" },
+        { k: "Account & Cloud", t: "邮箱账号云同步，<br>换机乐谱永不丢失。", d: "支持真实邮箱验证码注册与忘记密码找回。", h: "随时点击左上角头像按钮管理个人资料与云端乐谱" },
+        { k: "Original Staff & Time Sig", t: "五线谱原图弹窗对照，<br>点拍号一键变拍补拍。", d: "随时弹出原始导入的五线谱高清原图并同步试听 MIDI。", h: "点击上方拍号，预览一键变拍与自动按拍号补齐休止符" },
+        { k: "Smart Save & Ctrl+S", t: "自动保存与 Ctrl+S，<br>每一次灵感稳稳留存。", d: "开启自动保存后。", h: "试着开关自动保存并点击模拟改音 / Ctrl+S" },
+        { k: "Personalize & Export", t: "选择语言与外观，<br>秒出高清 PDF。", d: "深色模式下乐谱纸张依然保持纯净白纸黑字。", h: "左侧可实时切换语言与深浅色 · 点击卡片预览导出" }
       ]
     },
     "zh-TW": {
@@ -6893,23 +7012,6 @@
         plucked: ["彈撥樂器", "吉他 · 古箏 · 豎琴"],
         wind: ["管樂器", "長笛 · 竹笛 · 單簧管"],
         percussion: ["打擊樂器", "八音盒 · 馬林巴 · 鋼片琴"]
-      },
-      "timbre.subs": {
-        piano: ["音樂會大鋼琴", "溫暖琴槌與自然延音"],
-        epiano: ["電鋼琴", "清亮電鋼鈴音與柔潤琴身"],
-        harpsichord: ["大鍵琴", "清脆巴洛克撥弦音色"],
-        violin: ["小提琴", "明亮富有歌唱性的獨奏弦樂"],
-        erhu: ["二胡", "細膩甜美絲弦共鳴與滑音"],
-        cello: ["大提琴", "渾厚溫暖低音區箱體共鳴"],
-        guitar: ["古典吉他", "柔美尼龍弦指彈木質餘韻"],
-        guzheng: ["古箏", "清脆義甲撥弦與悠長泛音"],
-        harp: ["音樂會豎琴", "空靈晶瑩的泛音共鳴"],
-        flute: ["長笛", "純淨柔美的空氣感高音"],
-        dizi: ["竹笛", "清亮竹膜脆響與靈動氣息"],
-        clarinet: ["單簧管", "溫潤圓潤的木管奇次泛音"],
-        musicbox: ["八音盒", "晶瑩清脆的金屬音梳"],
-        marimba: ["馬林巴", "溫厚紅木琴鍵柔和敲擊"],
-        celesta: ["鋼片琴", "夢幻柔絨槌星光鐘聲"]
       },
       "set.clickAudition": "點選音符自動試聽", "set.expressivePlay": "樂曲情感起伏演奏", "set.metronome": "節拍器伴奏", "set.muteStaff": "分手練習", "set.warmPaper": "護眼暖紙譜面", "set.layout": "排版與匯出", "set.measNum": "顯示小節號",
       "set.autoCollapse": "匯出 PDF 自動收起側邊欄", "set.autoSave": "自動儲存修改", "set.editorBar": "改譜欄顯示模式", "set.edAuto": "智慧簡約", "set.edCompact": "始終簡約", "set.edDetailed": "始終詳細", "set.about": "關於與說明", "set.intro": "✦ 軟體歡迎介紹", "set.feedback": "✉ 意見回饋",
@@ -6932,20 +7034,20 @@
       "ob.meters": { "68": ["6/8", "6/8 複合拍（6 個八分音符）"], "22": ["2/2 (₵)", "2/2 切分拍（2 個二分音符）"], "54": ["5/4", "5/4 混合拍（3+2 五拍）"], "32": ["3/2", "3/2 慢板拍（3 個二分音符）"], "tup5": ["5連音", "4/4 拍五連音（5 個十六分 = 1 拍）"] },
       "ob.ed": { top: "上音", bot: "下音", up: "音高 +1", durs: ["+0.5拍", "+1拍", "還原拍"], play: "♪ 試聽" },
       "ob.slides": [
-        { k: "Welcome to Nota", t: "五線譜轉簡譜，<br>從未如此優雅。", d: "專為演奏者與編曲者打造的桌面簡譜工作站，結合自研 AI 深度識譜與出版級排版。", b: ["支援 PDF、單張或多張樂譜照片一鍵連轉", "純本機高速辨識，無須聯網與繁瑣設定"], h: "點擊圖示試聽開場和弦 · 移動滑鼠體驗磁吸" },
-        { k: "AI Co-Creation", t: "多模型協同，<br>傾力共創。", d: "融合前沿視覺辨識、樂理校驗與桌面互動靈感，由五大 AI 模型協同打造而成。", b: ["協同 Gemini · DeepSeek · 豆包 · 千問 · KIMI 製作", "懸停右側任意 AI 名稱即可展開官方圖示與分工"], h: "將滑鼠懸停在任意 AI 名稱上展開真實圖示" },
-        { k: "Neural OMR V8 + V4", t: "雙網協同識譜，<br>模糊也能看清。", d: "主辨識網路與逐小節高清覆核網路雙重保障，模糊照片自動銳化增強。", b: ["左右滑動右側對比框，即時體驗五線譜轉簡譜", "自動區分鋼琴大譜表與單一旋律排版"], h: "左右滑動滑鼠，即時對比五線譜與簡譜" },
-        { k: "Accidentals & 8va", t: "升降重升與 8va，<br>樂理零錯漏。", d: "專為高難度樂譜打造 6 類升降號覆核與跨行 8va 追蹤，還原真實演奏音高。", b: ["完整支援 #、b、♮、重升號 × 與高/低加線音", "點擊右側記號標籤，即時試聽音高變化"], h: "點擊上方樂理記號，即時變形並試聽音高" },
-        { k: "Rhythm & Tuplets", t: "複雜變拍與多連音，<br>拍拍精準。", d: "智慧辨識全曲變拍與連音節奏型，每小節時值嚴格校驗。", b: ["支援 3/2、2/2(₵)、4/4(C)、5/4、6/8 等拍號", "支援 3 / 4 / 5 / 6 / 7 連音與完整括號"], h: "點擊切換拍號與連音，預覽簡譜節拍形態" },
-        { k: "Precision Editing", t: "雙音獨立精修，<br>即點即聽。", d: "點擊樂譜上的任意單音或雙音成員，隨時微調音高、八度與半拍/一拍時值。", b: ["在右側點選上音 / 下音並試著調整音高與拍數", "支援空白鍵試聽、方向鍵微調與點擊改曲名"], h: "點擊上音/下音，體驗修改音高與試聽" },
-        { k: "Workspace", t: "側邊欄一鍵收縮，<br>多譜分頁歸檔。", d: "連續轉換多份樂譜自動歸檔至左側毛玻璃分頁，懸停即可查看曲名、調號與 BPM。", b: ["點擊右側迷你工作台，搶先體驗側邊欄收縮", "收縮狀態下圓形浮球即時顯示 100/n 精準進度"], h: "點擊迷你工作台，體驗側邊欄收縮成進度浮球" },
-        { k: "Pro Engraving", t: "分支式專業打譜，<br>樂理與批註全覆蓋。", d: "點選整組音符即可展開五大專業製譜分支：音程移調、多連音、首尾點選連線/房子、全套奏法力度與上下文字批註。", b: ["點擊右側記號按鈕，即時體驗連線、漸強與文字批註", "支援 Ctrl+Z 復原、Ctrl+Y 重做與二次確認一鍵還原原譜"], h: "點擊上方記號按鈕，即時預覽簡譜與批註變化" },
-        { k: "Adaptive Bar & Cloud", t: "貼合樂譜中心，<br>雲端多端同步。", d: "毛玻璃改譜欄自動跟隨右側樂譜中心平滑移動，側邊欄展開時自動切換為簡約圖示；登入信箱帳號即可雲端保存樂譜。", b: ["點擊右側按鈕，預覽改譜欄跟隨中心自動切換簡約/詳細", "可在設定中自由切換「智慧簡約 / 始終簡約 / 始終詳細」"], h: "點擊切換側邊欄，體驗毛玻璃改譜欄置中與簡約變形" },
-        { k: "5 Sound Families", t: "五大樂器音色家族，<br>即點即聽即時合成。", d: "內建鍵盤、拉弦、彈撥、管樂、打擊五大合成音色家族，支援全域音量即時調節與點選音符即時試聽。", b: ["點擊右側任意樂器家族，現場試聽對應音色琶音", "可在右上角設定面板隨時切換音色與調整播放音量"], h: "點擊任意樂器家族，即時試聽合成音色琶音" },
-        { k: "Account & Cloud", t: "信箱帳號雲同步，<br>換機樂譜永不遺失。", d: "支援真實信箱驗證碼註冊與忘記密碼找回、互動式圓框頭像截取，以及基於 Supabase 的跨裝置樂譜庫同步。", b: ["自動校驗信箱拼寫錯誤與真實郵件網域，防止輸錯收不到信", "所有已轉樂譜與原譜快照自動儲存，重啟無縫續接"], h: "隨時點擊左上角頭像按鈕管理個人資料與雲端樂譜" },
-        { k: "Original Staff & Time Sig", t: "五線譜原圖彈窗對照，<br>點拍號一鍵變拍補拍。", d: "隨時彈出原始匯入的五線譜高清原圖並同步試聽 MIDI；點擊曲首或曲中任意拍號即可一鍵改拍並自動補齊休止符。", b: ["點擊右側拍號預覽 2/4、2/2、6/8 自動生成的對應休止符", "支援小節內按拍號插單音，連音任意音一鍵取消"], h: "點擊上方拍號，預覽一鍵變拍與自動補拍" },
-        { k: "Smart Save & Ctrl+S", t: "自動儲存與 Ctrl+S，<br>每次修改穩妥留存。", d: "開啟自動儲存後每次改譜自動存檔並提示；關閉時可隨時點擊右上角「儲存」或按 Ctrl+S 手動存檔。", b: ["在右側體驗自動儲存與手動 Ctrl+S 切換", "左側分頁清楚顯示「日期時間 · 歌名」與懸停詳情"], h: "試著開關自動儲存並點擊模擬改音 / Ctrl+S" },
-        { k: "Personalize & Export", t: "選擇語言與外觀，<br>秒出高清 PDF。", d: "深色模式下樂譜紙張依舊保持純淨白紙黑字；點擊「匯出 PDF」1.5 秒產出 A4 向量檔。", b: [], h: "左側可即時切換語言與外觀 · 點擊卡片預覽匯出" }
+        { k: "Welcome to Nota", t: "五線譜轉簡譜，<br>從未如此優雅。", d: "專為演奏者與編曲者打造的桌面簡譜工作站，結合自研 AI 深度識譜與出版級排版。", h: "點擊圖示試聽開場和弦 · 移動滑鼠體驗磁吸" },
+        { k: "AI Co-Creation", t: "多模型協同，<br>傾力共創。", d: "融合前沿視覺辨識、樂理校驗與桌面互動靈感，由五大 AI 模型協同打造而成。", h: "將滑鼠懸停在任意 AI 名稱上展開真實圖示" },
+        { k: "Neural OMR V8 + V4", t: "雙網協同識譜，<br>模糊也能看清。", d: "主辨識網路與逐小節高清覆核網路雙重保障，模糊照片自動銳化增強。", h: "左右滑動滑鼠，即時對比五線譜與簡譜" },
+        { k: "Accidentals & 8va", t: "升降重升與 8va，<br>樂理零錯漏。", d: "專為高難度樂譜打造 6 類升降號覆核與跨行 8va 追蹤，還原真實演奏音高。", h: "點擊上方樂理記號，即時變形並試聽音高" },
+        { k: "Rhythm & Tuplets", t: "複雜變拍與多連音，<br>拍拍精準。", d: "智慧辨識全曲變拍與連音節奏型，每小節時值嚴格校驗。", h: "點擊切換拍號與連音，預覽簡譜節拍形態" },
+        { k: "Precision Editing", t: "雙音獨立精修，<br>即點即聽。", d: "點擊樂譜上的任意單音或雙音成員，隨時微調音高、八度與半拍/一拍時值。", h: "點擊上音/下音，體驗修改音高與試聽" },
+        { k: "Workspace", t: "側邊欄一鍵收縮，<br>多譜分頁歸檔。", d: "連續轉換多份樂譜自動歸檔至左側毛玻璃分頁，懸停即可查看曲名、調號與 BPM。", h: "點擊迷你工作台，體驗側邊欄收縮成進度浮球" },
+        { k: "Pro Engraving", t: "分支式專業打譜，<br>樂理與批註全覆蓋。", d: "點選整組音符即可展開五大專業製譜分支：音程移調。", h: "點擊上方記號按鈕，即時預覽簡譜與批註變化" },
+        { k: "Adaptive Bar & Cloud", t: "貼合樂譜中心，<br>雲端多端同步。", d: "毛玻璃改譜欄自動跟隨右側樂譜中心平滑移動。", h: "點擊切換側邊欄，體驗毛玻璃改譜欄置中與簡約變形" },
+        { k: "5 Sound Families", t: "五大樂器音色家族，<br>即點即聽即時合成。", d: "內建鍵盤、拉弦、彈撥、管樂、打擊五大合成音色家族，支援全域音量即時調節與點選音符即時試聽。", h: "點擊任意樂器家族，即時試聽合成音色琶音" },
+        { k: "Account & Cloud", t: "信箱帳號雲同步，<br>換機樂譜永不遺失。", d: "支援真實信箱驗證碼註冊與忘記密碼找回。", h: "隨時點擊左上角頭像按鈕管理個人資料與雲端樂譜" },
+        { k: "Original Staff & Time Sig", t: "五線譜原圖彈窗對照，<br>點拍號一鍵變拍補拍。", d: "隨時彈出原始匯入的五線譜高清原圖並同步試聽 MIDI。", h: "點擊上方拍號，預覽一鍵變拍與自動補拍" },
+        { k: "Smart Save & Ctrl+S", t: "自動儲存與 Ctrl+S，<br>每次修改穩妥留存。", d: "開啟自動儲存後每次改譜自動存檔並提示。", h: "試著開關自動儲存並點擊模擬改音 / Ctrl+S" },
+        { k: "Personalize & Export", t: "選擇語言與外觀，<br>秒出高清 PDF。", d: "深色模式下樂譜紙張依舊保持純淨白紙黑字；點擊「匯出 PDF」1.5 秒產出 A4 向量檔。", h: "左側可即時切換語言與外觀 · 點擊卡片預覽匯出" }
       ]
     },
     ja: {
@@ -6957,23 +7059,6 @@
         plucked: ["撥弦楽器", "ギター · 古箏 · ハープ"],
         wind: ["管楽器", "フルート · 笛子 · クラリネット"],
         percussion: ["打楽器", "オルゴール · マリンバ · チェレスタ"]
-      },
-      "timbre.subs": {
-        piano: ["グランドピアノ", "温かな響きと自然なサステイン"],
-        epiano: ["エレクトリックピアノ", "透明感のあるローズ系ベル音"],
-        harpsichord: ["チェンバロ", "華やかなバロック撥弦サウンド"],
-        violin: ["バイオリン", "明るく歌うソロ弦楽器"],
-        erhu: ["二胡", "甘く艶のある伝統的な共鳴"],
-        cello: ["チェロ", "深く豊かな低中域の響き"],
-        guitar: ["クラシックギター", "柔らかなナイロン弦の爪弾き"],
-        guzheng: ["古箏", "繊細で余韻豊かな撥弦サウンド"],
-        harp: ["コンサートハープ", "澄み渡る幻想的な残響"],
-        flute: ["フルート", "透き通る息遣いと純音"],
-        dizi: ["竹笛（笛子）", "爽やかで明るい竹膜の響き"],
-        clarinet: ["クラリネット", "温かく丸みのある木管トーン"],
-        musicbox: ["オルゴール", "可憐できらめく金属の響き"],
-        marimba: ["マリンバ", "温かなローズウッドの木質感"],
-        celesta: ["チェレスタ", "夢のように柔らかな鐘の響き"]
       },
       "set.clickAudition": "音符クリック時に試聴", "set.expressivePlay": "感情表現・抑揚再生", "set.metronome": "メトロノーム", "set.muteStaff": "片手練習", "set.warmPaper": "目に優しい暖色紙", "set.layout": "レイアウトと出力", "set.measNum": "小節番号を表示",
       "set.autoCollapse": "PDF出力時にサイドバーを閉じる", "set.autoSave": "変更を自動保存", "set.editorBar": "編集バー表示", "set.edAuto": "自動", "set.edCompact": "シンプル", "set.edDetailed": "詳細", "set.about": "ヘルプと情報", "set.intro": "✦ ウェルカムガイド", "set.feedback": "✉ フィードバック",
@@ -6996,20 +7081,20 @@
       "ob.meters": { "68": ["6/8", "6/8 複合拍子（8分音符×6）"], "22": ["2/2 (₵)", "2/2 2分の2拍子（2分音符×2）"], "54": ["5/4", "5/4 変拍子（3+2 拍）"], "32": ["3/2", "3/2 2分の3拍子（2分音符×3）"], "tup5": ["5連符", "4/4 5連符（16分×5 = 1拍）"] },
       "ob.ed": { top: "上音", bot: "下音", up: "音高 +1", durs: ["+0.5拍", "+1拍", "リセット"], play: "♪ 再生" },
       "ob.slides": [
-        { k: "Welcome to Nota", t: "五線譜から数字譜へ、<br>かつてない美しさで。", d: "独自AI楽譜認識と出版品質のレイアウトを融合した、デスクトップ専用数字譜スタジオ。", b: ["PDF や複数ページの楽譜写真をワンクリック変換", "完全ローカル高速処理・ネット接続不要"], h: "アイコンをクリックして和音を試聴 · マウスで3Dチルト" },
-        { k: "AI Co-Creation", t: "5つのAIによる<br>共創プロジェクト。", d: "高精度OMR・音楽理論検証・Apple風の操作感を、5つのAIモデルと協調して開発しました。", b: ["Gemini · DeepSeek · 豆包 · 千問 · KIMI と共同制作", "右側のAI名にホバーすると公式アイコンと役割を表示"], h: "AI名にカーソルを合わせると公式アイコンを展開" },
-        { k: "Neural OMR V8 + V4", t: "二重ネットワーク認識、<br>不鮮明な譜面も鮮明に。", d: "メイン認識と小節単位の高解像度再検証により、ぼやけた楽譜も自動補正します。", b: ["右側のスライダーで五線譜と数字譜をリアルタイム比較", "ピアノ大譜表と単旋律を自動で判別して組版"], h: "左右に動かして五線譜と数字譜を比較" },
-        { k: "Accidentals & 8va", t: "臨時記号と 8va を<br>音楽的に正確に再現。", d: "重嬰記号 × を含む6種臨時記号と行またぎの 8va オクターブ記号を精密に追跡。", b: ["#・b・♮・×・高加線音まで完全対応", "右側の記号をクリックして音程変化を試聴"], h: "記号をクリックして音程変化を試聴" },
-        { k: "Rhythm & Tuplets", t: "変拍子も連符も、<br>拍数を厳密に維持。", d: "曲中の拍子変更や複雑な連符を正確に認識し、32分音符レベルで小節拍数を保証。", b: ["3/2・2/2(₵)・4/4(C)・5/4・6/8 など全拍子対応", "3・4・5・6・7連符と括弧表示に対応"], h: "拍子や連符を切り替えてリズムをプレビュー" },
-        { k: "Precision Editing", t: "和音の各音を個別に<br>クリック編集・試聴。", d: "単音・重音の任意メンバーを選び、音程・オクターブ・±0.5/1拍を即座に微調整。", b: ["右側で上音/下音を選んで音程調整と試聴を体験", "Space再生・矢印キー微調整・曲名クリック編集"], h: "上音/下音をクリックして編集と再生を体験" },
-        { k: "Workspace", t: "サイドバー収納と<br>複数楽譜タブ管理。", d: "連続変換した楽譜は左サイドバーにタブ保存。ホバーで調号・BPM・詳細を表示。", b: ["右側のミニ画面をクリックして収納アニメーションを体験", "収納中も円形ボタンで 100/n の進捗をリアルタイム表示"], h: "ミニ画面をクリックして収納を体験" },
-        { k: "Pro Engraving", t: "分岐式プロ編集と<br>上下注釈メモ。", d: "音符グループを選ぶと音程・連符・スラー/括弧・強弱・上下注釈の5つの専門メニューを展開できます。", b: ["右側のボタンでスラー・クレッシェンド・注釈をプレビュー", "Ctrl+Z 元に戻す・やり直し・確認付き一括リセット対応"], h: "ボタンをクリックして記号と注釈をプレビュー" },
-        { k: "Adaptive Bar & Cloud", t: "譜面中央に追従し<br>クラウド同期。", d: "すりガラス編集バーが譜面中央に滑らかに追従し、サイドバー展開時は自動でアイコン化。メールログインでクラウド同期にも対応。", b: ["右側のボタンでサイドバー連動のシンプル変形を体験", "設定から「自動・シンプル・詳細」をいつでも切替可能"], h: "クリックして編集バーの自動追従とシンプル変形を体験" },
-        { k: "5 Sound Families", t: "5つの楽器カテゴリー、<br>リアルタイム試聴。", d: "鍵盤・弦楽器・撥弦・管楽器・打楽器の5種類のシンセ音色を搭載。音量調整やクリック試聴に対応します。", b: ["右側の楽器カテゴリーをクリックしてアルペジオを試聴", "設定メニューからいつでも音色と音量を変更可能"], h: "楽器カテゴリーをクリックして音色を試聴" },
-        { k: "Account & Cloud", t: "メール認証と<br>クラウド楽譜同期。", d: "EmailJS 認証とパスワード管理、丸型アイコン切り抜き、Supabase によるマルチデバイス楽譜同期に対応。", b: ["ドメインの入力ミスや実在チェックを自動実行", "変換した楽譜と元譜面は自動保存され再起動しても消えません"], h: "左上のアイコンからプロフィールとクラウド同期を管理" },
-        { k: "Original Staff & Time Sig", t: "元五線譜ポップアップと<br>ワンクリック変拍子。", d: "取り込んだ五線譜の原画をポップアップ表示しながら MIDI を試聴可能。拍子記号をクリックして拍子変更と休符自動補完が行えます。", b: ["右側の拍子ボタンで 2/4・2/2・6/8 の自動休符補完をプレビュー", "小節内への単音挿入や連符のどこからでも解除に対応"], h: "拍子ボタンをクリックして自動補完をプレビュー" },
-        { k: "Smart Save & Ctrl+S", t: "自動保存と Ctrl+S で<br>いつでも安心保存。", d: "自動保存ONなら編集のたびに自動保存と通知を表示。OFF時は右上の保存ボタンまたは Ctrl+S で手動保存できます。", b: ["右側で自動保存と手動 Ctrl+S の切替を体験", "左タブは「日時・曲名」で分かりやすく一覧表示"], h: "自動保存のON/OFFと保存通知を体験" },
-        { k: "Personalize & Export", t: "言語と外観を選び、<br>1.5秒でA4 PDF出力。", d: "ダークモードでも譜面は白紙黒字を維持。ワンクリックで高精度ベクターPDFを書き出し。", b: [], h: "言語・外観をリアルタイム切替 · カードクリックで出力体験" }
+        { k: "Welcome to Nota", t: "五線譜から数字譜へ、<br>かつてない美しさで。", d: "独自AI楽譜認識と出版品質のレイアウトを融合した、デスクトップ専用数字譜スタジオ。", h: "アイコンをクリックして和音を試聴 · マウスで3Dチルト" },
+        { k: "AI Co-Creation", t: "5つのAIによる<br>共創プロジェクト。", d: "高精度OMR・音楽理論検証・Apple風の操作感を、5つのAIモデルと協調して開発しました。", h: "AI名にカーソルを合わせると公式アイコンを展開" },
+        { k: "Neural OMR V8 + V4", t: "二重ネットワーク認識、<br>不鮮明な譜面も鮮明に。", d: "メイン認識と小節単位の高解像度再検証により、ぼやけた楽譜も自動補正します。", h: "左右に動かして五線譜と数字譜を比較" },
+        { k: "Accidentals & 8va", t: "臨時記号と 8va を<br>音楽的に正確に再現。", d: "重嬰記号 × を含む6種臨時記号と行またぎの 8va オクターブ記号を精密に追跡。", h: "記号をクリックして音程変化を試聴" },
+        { k: "Rhythm & Tuplets", t: "変拍子も連符も、<br>拍数を厳密に維持。", d: "曲中の拍子変更や複雑な連符を正確に認識し、32分音符レベルで小節拍数を保証。", h: "拍子や連符を切り替えてリズムをプレビュー" },
+        { k: "Precision Editing", t: "和音の各音を個別に<br>クリック編集・試聴。", d: "単音・重音の任意メンバーを選び、音程・オクターブ・±0.5/1拍を即座に微調整。", h: "上音/下音をクリックして編集と再生を体験" },
+        { k: "Workspace", t: "サイドバー収納と<br>複数楽譜タブ管理。", d: "連続変換した楽譜は左サイドバーにタブ保存。", h: "ミニ画面をクリックして収納を体験" },
+        { k: "Pro Engraving", t: "分岐式プロ編集と<br>上下注釈メモ。", d: "音符グループを選ぶと音程・連符・スラー/括弧・強弱・上下注釈の5つの専門メニューを展開できます。", h: "ボタンをクリックして記号と注釈をプレビュー" },
+        { k: "Adaptive Bar & Cloud", t: "譜面中央に追従し<br>クラウド同期。", d: "すりガラス編集バーが譜面中央に滑らかに追従し、サイドバー展開時は自動でアイコン化。", h: "クリックして編集バーの自動追従とシンプル変形を体験" },
+        { k: "5 Sound Families", t: "5つの楽器カテゴリー、<br>リアルタイム試聴。", d: "鍵盤・弦楽器・撥弦・管楽器・打楽器の5種類のシンセ音色を搭載。", h: "楽器カテゴリーをクリックして音色を試聴" },
+        { k: "Account & Cloud", t: "メール認証と<br>クラウド楽譜同期。", d: "EmailJS 認証とパスワード管理。", h: "左上のアイコンからプロフィールとクラウド同期を管理" },
+        { k: "Original Staff & Time Sig", t: "元五線譜ポップアップと<br>ワンクリック変拍子。", d: "取り込んだ五線譜の原画をポップアップ表示しながら MIDI を試聴可能。", h: "拍子ボタンをクリックして自動補完をプレビュー" },
+        { k: "Smart Save & Ctrl+S", t: "自動保存と Ctrl+S で<br>いつでも安心保存。", d: "自動保存ONなら編集のたびに自動保存と通知を表示。", h: "自動保存のON/OFFと保存通知を体験" },
+        { k: "Personalize & Export", t: "言語と外観を選び、<br>1.5秒でA4 PDF出力。", d: "ダークモードでも譜面は白紙黒字を維持。", h: "言語・外観をリアルタイム切替 · カードクリックで出力体験" }
       ]
     }
   };
@@ -7039,10 +7124,11 @@
     if (shs[0]) shs[0].textContent = dict["ui.params"];
     if (shs[1]) shs[1].textContent = dict["ui.tabs"];
     const ctrls = document.querySelectorAll(".sidebar-params label.ctrl > span:first-child");
-    const ctrlKeys = ["ui.key", "ui.staff", "ui.transpose", "ui.octave", "ui.mpl", "ui.bpm"];
-    ctrlKeys.forEach((ck, idx) => { if (ctrls[idx]) ctrls[idx].textContent = dict[ck]; });
-    // Localize sidebar & settings dropdown options so English/Japanese modes have zero stray Chinese!
     const isEn = (lang === "en"), isJa = (lang === "ja"), isTw = (lang === "zh-TW");
+    const ctrlKeys = ["ui.key", "ui.staff", "ui.octave", "ui.mpl", "ui.targetKey", "ui.bpm"];
+    const tkLabel = isEn ? "Target Key" : isJa ? "転調" : isTw ? "轉調" : "转调";
+    ctrlKeys.forEach((ck, idx) => { if (ctrls[idx]) ctrls[idx].textContent = (ck === "ui.targetKey") ? tkLabel : dict[ck]; });
+    // Localize sidebar & settings dropdown options so English/Japanese modes have zero stray Chinese!
     const _optTxt = (selId, map) => {
       const s = el(selId); if (!s) return;
       Array.from(s.options).forEach(o => { if (map[o.value] != null) o.textContent = map[o.value]; });
@@ -7071,8 +7157,6 @@
       const kEl = sl.querySelector(".ob-kicker"); if (kEl) kEl.textContent = sd.k;
       const tEl = sl.querySelector(".ob-title"); if (tEl) tEl.innerHTML = sd.t;
       const dEl = sl.querySelector(".ob-desc"); if (dEl) dEl.textContent = sd.d;
-      const lis = sl.querySelectorAll(".ob-bullets li");
-      (sd.b || []).forEach((bt, bi) => { if (lis[bi]) lis[bi].textContent = bt; });
     });
     document.querySelectorAll(".ob-media-slide").forEach((ms, idx) => {
       const sd = slides[idx];
@@ -7100,9 +7184,6 @@
       });
     }
     syncAllApplePopovers();
-    document.querySelectorAll("#obLangChooser .ob-lang-opt").forEach(b => {
-      b.classList.toggle("selected", b.dataset.lang === lang);
-    });
     if (typeof window._syncObDemosLang === "function") window._syncObDemosLang();
     if (window.NotaAuth) window.NotaAuth.applyLang();
     if (typeof renderScoreTabs === "function") { try { renderScoreTabs(); } catch (e) {} }
@@ -7114,9 +7195,6 @@
     syncAllApplePopovers();
     optLangEl.addEventListener("change", () => applyLanguage(optLangEl.value));
   }
-  document.querySelectorAll("#obLangChooser .ob-lang-opt").forEach(b => {
-    b.addEventListener("click", () => applyLanguage(b.dataset.lang));
-  });
   const bindSwitch = (id, key, onChange) => {
     const sw = el(id);
     if (!sw) return;
@@ -7283,6 +7361,7 @@
     try { fetch("api/first-run/done", { method: "POST" }).catch(() => {}); } catch (e) {}
     obOverlay.classList.add("leaving");
     obOverlay.classList.remove("visible");
+    if (typeof miniPctTimer !== "undefined" && miniPctTimer) { clearInterval(miniPctTimer); miniPctTimer = null; }
     setTimeout(() => obOverlay.classList.remove("leaving"), 450);
     if (window.NotaAuth) window.NotaAuth.afterOnboarding();
   }
@@ -7310,7 +7389,14 @@
         const r = await fetch("api/first-run");
         if (r.ok) {
           const j = await r.json();
-          if (j && j.firstRun) shouldOpen = true;
+          if (j && j.firstRun) {
+            shouldOpen = true;
+            if (j.installerLang && I18N[j.installerLang]) {
+              USER_PREFS.lang = j.installerLang;
+              saveUserPrefs();
+              applyI18n(j.installerLang);
+            }
+          }
         }
       } catch (e) {}
     }
@@ -7871,13 +7957,22 @@
     }
   }
 
-  // Dynamic cursor-tracking Liquid Glass Fresnel specular glare (pyglass style)
+  // rAF-throttled Liquid Glass specular glare (zero forced reflow during mousemove!)
   document.querySelectorAll(".liquid-glass").forEach(glassEl => {
+    let cachedR = null, rafPending = false, lx = 0, ly = 0;
+    glassEl.addEventListener("mouseenter", () => { cachedR = glassEl.getBoundingClientRect(); }, { passive: true });
+    glassEl.addEventListener("mouseleave", () => { cachedR = null; }, { passive: true });
     glassEl.addEventListener("mousemove", (e) => {
-      const r = glassEl.getBoundingClientRect();
-      glassEl.style.setProperty("--mx", (e.clientX - r.left) + "px");
-      glassEl.style.setProperty("--my", (e.clientY - r.top) + "px");
-    });
+      lx = e.clientX; ly = e.clientY;
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        const r = cachedR || (cachedR = glassEl.getBoundingClientRect());
+        glassEl.style.setProperty("--mx", (lx - r.left) + "px");
+        glassEl.style.setProperty("--my", (ly - r.top) + "px");
+      });
+    }, { passive: true });
   });
 
   // Inset overlay scrollbar auto-fade while scrolling
@@ -8253,9 +8348,9 @@
       _closeExpPop();
       const kind = b.dataset.exp;
       if (kind === "pdf-portrait") runPdfExport();
+      else if (kind === "pdf-booklet") window.NotaExportBookletPdf && window.NotaExportBookletPdf();
       else if (kind === "musicxml") exportScoreMusicXML();
       else if (kind === "midi") exportScoreMIDI();
-      else if (kind === "png") exportScorePNG();
     });
     document.addEventListener("click", (e) => {
       if (_expPop.classList.contains("open") && !_expPop.contains(e.target) && e.target !== el("btnPrint")) _closeExpPop();
@@ -8701,11 +8796,16 @@
     const stageDraftNow = () => {
       if (!libReady || libLoading) return;
       const mySeq = draftSeq;
-      const bodyStr = JSON.stringify(serializeLib());
-      stageInFlight = api("api/library/stage", { method: "POST", body: bodyStr })
-        .then(r => { if (r && r.ok && mySeq === draftSeq) stagedSeq = mySeq; })
-        .catch(() => {})
-        .finally(() => { stageInFlight = null; });
+      const run = () => {
+        if (mySeq !== draftSeq) return;
+        const bodyStr = JSON.stringify(serializeLib());
+        stageInFlight = api("api/library/stage", { method: "POST", body: bodyStr })
+          .then(r => { if (r && r.ok && mySeq === draftSeq) stagedSeq = mySeq; })
+          .catch(() => {})
+          .finally(() => { stageInFlight = null; });
+      };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2500 });
+      else setTimeout(run, 120);
     };
     const persistNow = async () => {
       if (!libReady || libLoading) return false;
@@ -8840,7 +8940,29 @@
     };
     window.NotaPersistNow = persistNow;
     const btnSaveEl = document.getElementById("btnSaveScore");
-    if (btnSaveEl) btnSaveEl.addEventListener("click", () => window.NotaManualSave());
+    const savePopEl = document.getElementById("saveMenuPop");
+    if (btnSaveEl && savePopEl) {
+      btnSaveEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !savePopEl.classList.contains("open");
+        if (typeof _closeExpPop === "function") _closeExpPop();
+        savePopEl.classList.toggle("open", willOpen);
+        if (willOpen) {
+          const r = btnSaveEl.getBoundingClientRect();
+          savePopEl.style.top = (r.bottom + 8) + "px";
+          savePopEl.style.right = Math.max(12, window.innerWidth - r.right) + "px";
+        }
+      });
+      document.addEventListener("click", (e) => {
+        if (savePopEl.classList.contains("open") && !savePopEl.contains(e.target) && e.target !== btnSaveEl && !btnSaveEl.contains(e.target)) {
+          savePopEl.classList.remove("open");
+        }
+      });
+      const btnNow = document.getElementById("btnSaveNowItem");
+      if (btnNow) btnNow.addEventListener("click", () => { savePopEl.classList.remove("open"); window.NotaManualSave(); if (typeof window.NotaCaptureSnapshot === "function") setTimeout(window.NotaCaptureSnapshot, 120); });
+    } else if (btnSaveEl) {
+      btnSaveEl.addEventListener("click", () => window.NotaManualSave());
+    }
     const _origRender = renderScore;
     renderScore = function () { const r = _origRender.apply(this, arguments); if (!arguments[1] && window.NotaPersist) window.NotaPersist(); return r; };
 
@@ -9639,6 +9761,32 @@
       if (!document.querySelector(".auth-overlay.visible, .orig-overlay.visible")) document.body.classList.remove("modal-open");
     }
     if (el("btnBatchCancel")) el("btnBatchCancel").onclick = closeBatchQueueModal;
+    if (el("btnBatchEnhance")) el("btnBatchEnhance").onclick = async () => {
+      if (!_batchItems.length) return;
+      const btn = el("btnBatchEnhance"), oldTxt = btn.textContent;
+      btn.disabled = true; btn.textContent = "正在去阴影增强...";
+      try {
+        for (let i = 0; i < _batchItems.length; i++) {
+          const it = _batchItems[i];
+          if (!/^image\//i.test(it.file.type || "")) continue;
+          const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(it.file); });
+          const r = await fetch("api/preprocess-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: b64, rotate: it.rot || 0, deshadow: true, enhance: true }) });
+          if (r.ok) {
+            const d = await r.json();
+            if (d.data) {
+              const bin = atob(d.data), u8 = new Uint8Array(bin.length);
+              for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+              const newFile = new File([u8], it.file.name.replace(/\.[^.]+$/, "") + "_enhanced.png", { type: "image/png" });
+              URL.revokeObjectURL(it.url);
+              it.file = newFile; it.url = URL.createObjectURL(newFile); it.rot = 0;
+            }
+          }
+        }
+        renderBatchQueue();
+        edToast("✨ 已完成全部拍照谱去阴影与高对比度增强");
+      } catch (e) { edToast("增强失败：" + e.message); }
+      finally { btn.disabled = false; btn.textContent = oldTxt; }
+    };
     if (el("btnBatchStart")) el("btnBatchStart").onclick = async () => {
       const items = _batchItems.slice();
       closeBatchQueueModal();
@@ -9682,6 +9830,298 @@
   }
 
   if (SCORE) renderScore();
+
+  // ==================== Nota Studio Pro Suite Controller ====================
+  (function initNotaProSuite() {
+    // 1. All 30 Musical Keys Transposition Selector (15 Major + 15 Minor)
+    const instSel = el("optInstPreset");
+    if (instSel) {
+      instSel.addEventListener("change", () => {
+        const val = instSel.value;
+        if (val === "orig") {
+          window._targetKeyOverride = null;
+          if (el("optTranspose")) el("optTranspose").value = "0";
+          if (typeof syncAllApplePopovers === "function") syncAllApplePopovers();
+          if (SCORE) renderScore();
+          edToast("🎵 已恢复原调");
+          return;
+        }
+        const parts = val.split(":");
+        const isMin = parts[0] === "min";
+        const fKey = String(Math.max(-7, Math.min(7, parseInt(parts[1], 10) || 0)));
+        const baseObj = FIFTHS_MAP[fKey] || FIFTHS_MAP["0"];
+        const origFifths = (SCORE && SCORE.Parts && SCORE.Parts[0] && SCORE.Parts[0].Measures && SCORE.Parts[0].Measures[0])
+          ? (SCORE.Parts[0].Measures[0].KeyFifths || 0) : 0;
+        const origObj = FIFTHS_MAP[String(Math.max(-7, Math.min(7, origFifths)))] || FIFTHS_MAP["0"];
+        let diff = ((baseObj.semi - origObj.semi) % 12 + 12) % 12;
+        if (diff > 6) diff -= 12;
+        const selOpt = instSel.options[instSel.selectedIndex];
+        const labelTxt = selOpt ? selOpt.textContent : baseObj.name;
+        window._targetKeyOverride = Object.assign({}, baseObj, { name: isMin ? (baseObj.name + " (" + labelTxt + ")") : baseObj.name });
+        if (el("optKeyMode")) el("optKeyMode").value = "auto";
+        if (el("optTranspose")) {
+          // Ensure the exact semitone value exists in optTranspose select
+          const trSel = el("optTranspose");
+          if (!Array.from(trSel.options).some(o => o.value === String(diff))) {
+            const opt = document.createElement("option");
+            opt.value = String(diff);
+            opt.textContent = (diff > 0 ? "+" : "") + diff;
+            trSel.appendChild(opt);
+          }
+          trSel.value = String(diff);
+        }
+        if (typeof syncAllApplePopovers === "function") syncAllApplePopovers();
+        if (SCORE) renderScore();
+        edToast("🎵 已转调至 " + labelTxt + "（移调 " + (diff >= 0 ? "+" : "") + diff + " 半音）");
+      });
+    }
+
+    // 5. Inline Lyric Editor Popover (Enter / -> auto-advances to next note!)
+    const lyrPop = el("lyricPop"), lyrInp = el("lyricPopInput"), lyrBtn = el("edLyricBtn");
+    function openLyricEditor() {
+      if (!selectedEvent) { edToast("请先点选一个音符再输入歌词"); return; }
+      const col = document.querySelector('.note-col[data-event-id="' + selectedEvent.Id + '"]') || selectedColEl;
+      if (col) {
+        const r = col.getBoundingClientRect();
+        lyrPop.style.left = Math.max(12, Math.min(window.innerWidth - 240, r.left - 20)) + "px";
+        lyrPop.style.top = Math.max(66, Math.min(window.innerHeight - 130, r.bottom + 8)) + "px";
+      }
+      lyrInp.value = selectedEvent.Lyric || "";
+      lyrPop.classList.add("open");
+      setTimeout(() => { lyrInp.focus(); lyrInp.select(); }, 20);
+    }
+    function saveLyricAndAdvance(advance) {
+      if (!selectedEvent) return;
+      const val = lyrInp.value.trim();
+      if ((selectedEvent.Lyric || "") !== val) {
+        pushEditHistory();
+        selectedEvent.Lyric = val;
+        renderScore();
+      }
+      if (advance) {
+        const cols = Array.from(document.querySelectorAll(".note-col[data-event-id]"));
+        const curIdx = cols.findIndex(c => c.dataset.eventId === String(selectedEvent.Id));
+        if (curIdx >= 0 && curIdx + 1 < cols.length) {
+          cols[curIdx + 1].click();
+          openLyricEditor();
+          return;
+        }
+      }
+      lyrPop.classList.remove("open");
+    }
+    if (lyrBtn) lyrBtn.onclick = (e) => { e.stopPropagation(); openLyricEditor(); };
+    if (el("lyricPopNext")) el("lyricPopNext").onclick = () => saveLyricAndAdvance(true);
+    if (el("lyricPopClose")) el("lyricPopClose").onclick = () => saveLyricAndAdvance(false);
+    if (lyrInp) lyrInp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); saveLyricAndAdvance(true); }
+      else if (e.key === "Escape") { e.preventDefault(); lyrPop.classList.remove("open"); }
+    });
+
+    // 6. Fast Keyboard Note Editing (- / = duration, . dot, L lyric) + Shortcut Modal (? / F1)
+    const scOverlay = el("shortcutOverlay");
+    const openShortcuts = () => {
+      const sp = el("settingsPopover"); if (sp) sp.classList.remove("open");
+      if (scOverlay) { scOverlay.classList.add("visible"); document.body.classList.add("modal-open"); }
+    };
+    const closeShortcuts = () => { if (scOverlay) { scOverlay.classList.remove("visible"); if (!document.querySelector(".auth-overlay.visible, .orig-overlay.visible")) document.body.classList.remove("modal-open"); } };
+    if (el("btnSettingsShortcuts")) el("btnSettingsShortcuts").onclick = openShortcuts;
+    if (el("scClose")) el("scClose").onclick = closeShortcuts;
+    if (scOverlay) scOverlay.addEventListener("click", (e) => { if (e.target === scOverlay) closeShortcuts(); });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || (document.activeElement && document.activeElement.isContentEditable);
+      if (e.key === "F1" || (!typing && e.key === "?")) { e.preventDefault(); openShortcuts(); return; }
+      if (e.key === "Escape" && scOverlay && scOverlay.classList.contains("visible")) { closeShortcuts(); return; }
+      if (typing || !selectedEvent || !SCORE) return;
+      if (e.key === "-" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        const cur = Number(selectedEvent.DurationBeats || 1);
+        applyDurationAbs(Math.max(0.125, Math.round(cur * 0.5 * 1000) / 1000), "", 0);
+      } else if ((e.key === "=" || e.key === "+") && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        const cur = Number(selectedEvent.DurationBeats || 1);
+        applyDurationAbs(Math.min(4.0, Math.round(cur * 2.0 * 1000) / 1000), "", 0);
+      } else if (e.key === "." && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        applyDots((selectedEvent.Dots || 0) > 0 ? 0 : 1);
+      } else if ((e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        openLyricEditor();
+      }
+    });
+
+    // 7. Original vs Edited Diff Highlight (moved into Settings Popover)
+    const swDiff = el("swDiffCompare");
+    let diffCompareOn = false;
+    function markDiffNotes() {
+      document.querySelectorAll(".note-col.note-edited").forEach(n => n.classList.remove("note-edited"));
+      if (!diffCompareOn || !SCORE || !SCORE.Parts || !SCORE.Parts[0]) return;
+      const tab = (typeof _getActiveTabObj === "function") ? _getActiveTabObj() : null;
+      const orig = tab && tab.originalScore;
+      if (!orig || !orig.Parts || !orig.Parts[0]) return;
+      const origById = {};
+      (orig.Parts[0].Measures || []).forEach(m => (m.Events || []).forEach(e => { if (e.Id != null) origById[String(e.Id)] = e; }));
+      (SCORE.Parts[0].Measures || []).forEach(m => (m.Events || []).forEach(e => {
+        const oe = origById[String(e.Id)];
+        const changed = !oe || oe.Midi !== e.Midi || Math.abs((oe.DurationBeats || 0) - (e.DurationBeats || 0)) > 0.01 || (oe.Lyric || "") !== (e.Lyric || "") || !!oe.IsRest !== !!e.IsRest;
+        if (changed) {
+          const col = document.querySelector('.note-col[data-event-id="' + e.Id + '"]');
+          if (col) col.classList.add("note-edited");
+        }
+      }));
+    }
+    if (swDiff) {
+      swDiff.onclick = () => {
+        diffCompareOn = !diffCompareOn;
+        swDiff.classList.toggle("on", diffCompareOn);
+        document.body.classList.toggle("diff-compare-on", diffCompareOn);
+        markDiffNotes();
+        edToast(diffCompareOn ? "🔍 已开启原稿对比高亮" : "已关闭原稿对比高亮");
+      };
+    }
+
+    // 8. Deterministic Anomaly Quick-Navigator Pill (Zero-AI, Instant Local Audit)
+    const anomPill = el("anomalyNavPill"), anomCnt = el("anomalyCountTxt"), anomDet = el("anomalyDetailTxt");
+    let anomList = [], anomCursor = 0;
+    function runAnomalyAudit() {
+      anomList = [];
+      if (!SCORE || !SCORE.Parts || !SCORE.Parts[0] || !SCORE.Parts[0].Measures) {
+        if (anomPill) anomPill.classList.remove("visible");
+        return;
+      }
+      const ms = SCORE.Parts[0].Measures;
+      const b0 = ms[0] ? (ms[0].Beats || 4) : 4, bt0 = ms[0] ? (ms[0].BeatType || 4) : 4;
+      ms.forEach((m, idx) => {
+        const target = (m.Beats || b0) * (4.0 / (m.BeatType || bt0));
+        const evs = m.Events || [];
+        if (!evs.length) { anomList.push({ mNum: idx + 1, msg: "M" + (idx + 1) + " 空小节" }); return; }
+        const s1 = evs.filter(e => (e.Staff || 1) === 1 && !e.IsChord && !e.IsGrace);
+        const pv = s1.length ? (s1[0].Voice || "1") : "1";
+        const tot = s1.filter(e => (e.Voice || "1") === pv).reduce((a, e) => a + Number(e.DurationBeats || 0), 0);
+        if (idx > 0 && idx < ms.length - 1 && s1.length && Math.abs(tot - target) > 0.12) {
+          anomList.push({ mNum: idx + 1, msg: "M" + (idx + 1) + " 时值 " + tot.toFixed(1) + "/" + target.toFixed(1) + "拍" });
+        }
+      });
+      if (!anomPill) return;
+      if (!anomList.length) { anomPill.classList.remove("visible"); return; }
+      anomCursor = Math.min(anomCursor, anomList.length - 1);
+      anomCnt.textContent = "⚠ " + anomList.length + " 处待核对";
+      anomDet.textContent = anomList[anomCursor].msg;
+      anomPill.classList.add("visible");
+    }
+    function jumpToAnomaly(delta) {
+      if (!anomList.length) return;
+      anomCursor = (anomCursor + delta + anomList.length) % anomList.length;
+      const item = anomList[anomCursor];
+      anomDet.textContent = item.msg;
+      const box = document.querySelector('.measure-box[data-meas-num="' + item.mNum + '"]');
+      if (box) {
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+        box.classList.remove("meas-flash"); void box.offsetWidth; box.classList.add("meas-flash");
+      }
+    }
+    if (el("btnAnomPrev")) el("btnAnomPrev").onclick = () => jumpToAnomaly(-1);
+    if (el("btnAnomNext")) el("btnAnomNext").onclick = () => jumpToAnomaly(1);
+
+    // 9. Local 5-Version Snapshots (captured on Save)
+    const snapOverlay = el("snapshotOverlay"), snapList = el("snapshotList");
+    function getSnapKey() { return "nota_snaps_" + ((SCORE && SCORE.Title) || "default").slice(0, 40); }
+    function captureLocalSnapshot() {
+      if (!SCORE) return;
+      try {
+        const key = getSnapKey();
+        const arr = JSON.parse(localStorage.getItem(key) || "[]");
+        const now = new Date();
+        const ts = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+        arr.unshift({ ts, date: (now.getMonth() + 1) + "/" + now.getDate() + " " + ts, measures: (SCORE.Parts && SCORE.Parts[0] && SCORE.Parts[0].Measures) ? SCORE.Parts[0].Measures.length : 0, score: SCORE });
+        localStorage.setItem(key, JSON.stringify(arr.slice(0, 5)));
+      } catch (e) {}
+    }
+    window.NotaCaptureSnapshot = captureLocalSnapshot;
+    document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) setTimeout(captureLocalSnapshot, 120); });
+    function openSnapshotsModal() {
+      if (el("saveMenuPop")) el("saveMenuPop").classList.remove("open");
+      if (!SCORE) { edToast("请先打开一份乐谱"); return; }
+      const arr = JSON.parse(localStorage.getItem(getSnapKey()) || "[]");
+      snapList.innerHTML = "";
+      if (!arr.length) {
+        snapList.innerHTML = '<div style="font-size:12.5px;opacity:0.65;padding:12px 0;">暂无历史快照。每次按 Ctrl+S 或点「保存」都会自动留存最近 5 份快照。</div>';
+      } else {
+        arr.forEach((sp, idx) => {
+          const row = document.createElement("div");
+          row.className = "sc-item";
+          row.innerHTML = '<span>#' + (idx + 1) + ' · ' + sp.date + '（' + sp.measures + ' 小节）</span><button type="button" class="btn btn-primary" style="height:26px;padding:0 10px;font-size:11.5px;">恢复此版本</button>';
+          row.querySelector("button").onclick = () => {
+            pushEditHistory();
+            SCORE = JSON.parse(JSON.stringify(sp.score));
+            renderScore();
+            snapOverlay.classList.remove("visible");
+            document.body.classList.remove("modal-open");
+            edToast("✅ 已回滚至快照 " + sp.date);
+          };
+          snapList.appendChild(row);
+        });
+      }
+      snapOverlay.classList.add("visible");
+      document.body.classList.add("modal-open");
+    }
+    if (el("btnSaveSnapshotsItem")) el("btnSaveSnapshotsItem").onclick = openSnapshotsModal;
+    if (el("snapClose")) el("snapClose").onclick = () => { snapOverlay.classList.remove("visible"); document.body.classList.remove("modal-open"); };
+
+    // 10. Part-Only PDF Export (RH Only / LH Only) + Multi-Tab Booklet PDF Export
+    window.NotaExportPartPdf = async (partSide) => {
+      if (!SCORE || !SCORE.Parts || !SCORE.Parts[0]) { edToast("请先导入乐谱"); return; }
+      const origScore = SCORE;
+      const cloned = JSON.parse(JSON.stringify(SCORE));
+      const targetStaff = partSide === "lh" ? 2 : 1;
+      cloned.Parts[0].StavesCount = 1;
+      (cloned.Parts[0].Measures || []).forEach(m => {
+        m.Events = (m.Events || []).filter(e => (e.Staff || 1) === targetStaff).map(e => Object.assign({}, e, { Staff: 1 }));
+      });
+      const lbl = partSide === "lh" ? "（仅左手）" : "（仅右手）";
+      cloned.Title = (cloned.Title || "Nota_简谱") + lbl;
+      const prevMode = el("optStaffMode").value;
+      SCORE = cloned;
+      el("optStaffMode").value = "melody";
+      renderScore();
+      try { await runPdfExport(); }
+      finally { SCORE = origScore; el("optStaffMode").value = prevMode; renderScore(); }
+    };
+    window.NotaExportBookletPdf = async () => {
+      const tabs = (typeof scoreTabs !== "undefined" && Array.isArray(scoreTabs)) ? scoreTabs.filter(t => t && t.score) : [];
+      if (!tabs.length) { edToast("请先导入至少一份乐谱"); return; }
+      const btn = el("btnPrint"), oldTxt = btn.textContent;
+      btn.disabled = true; btn.textContent = "正在生成合集册子...";
+      const origScore = SCORE;
+      try {
+        const styleText = document.querySelector("style").textContent;
+        const tocRows = tabs.map((t, i) => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #ddd;font-size:14px;"><span>' + (i + 1) + '. ' + ((t.score.Title || t.sourceName || "未命名乐谱").replace(/[<>&"]/g, "")) + '</span><span style="color:#666;">' + ((t.score.Parts && t.score.Parts[0] && t.score.Parts[0].Measures) ? t.score.Parts[0].Measures.length : 0) + ' 小节</span></div>').join("");
+        const coverHtml = '<div style="width:728px;min-height:960px;display:flex;flex-direction:column;justify-content:center;padding:48px 36px;box-sizing:border-box;page-break-after:always;"><div style="font-size:13px;letter-spacing:0.18em;color:#86868b;text-transform:uppercase;margin-bottom:10px;">NOTA MUSIC STUDIO COLLECTION</div><h1 style="font-size:34px;font-weight:800;margin:0 0 12px;color:#111;">简谱曲集合集</h1><div style="font-size:14px;color:#666;margin-bottom:36px;">共收录 ' + tabs.length + ' 首乐谱 · 自动排版生成</div><div style="border-top:2px solid #111;padding-top:16px;">' + tocRows + '</div></div>';
+        const sections = [];
+        for (let i = 0; i < tabs.length; i++) {
+          SCORE = tabs[i].score;
+          renderScore();
+          const clone = el("sheetPaper").cloneNode(true);
+          clone.classList.add("has-score");
+          clone.style.pageBreakAfter = (i < tabs.length - 1) ? "always" : "auto";
+          sections.push(clone.outerHTML);
+        }
+        SCORE = origScore;
+        renderScore();
+        const pageRule = '\n@page{size:A4 portrait;margin:10mm 8mm;}html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}.sheet-paper{width:728px!important;max-width:728px!important;box-sizing:border-box!important;box-shadow:none!important;border:none!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important;}.system-row{width:728px;box-sizing:border-box!important;break-inside:avoid;overflow-x:hidden!important;}#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}';
+        const fullHtml = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>Nota_合集曲谱册</title><style>' + styleText + pageRule + '</style></head><body>' + coverHtml + sections.join("") + '</body></html>';
+        const resp = await fetch("api/export-pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: fullHtml, title: "Nota_合集曲谱册" }) });
+        if (!resp.ok) throw new Error("合集生成失败");
+        const blob = await resp.blob();
+        await _downloadBlob(blob, "Nota_合集曲谱册.pdf", "PDF 曲谱合集", ".pdf");
+      } catch (err) { SCORE = origScore; renderScore(); edToast("❌ " + err.message); }
+      finally { btn.disabled = false; btn.textContent = oldTxt; }
+    };
+
+    window.NotaAfterRenderScore = () => { runAnomalyAudit(); markDiffNotes(); };
+    if (SCORE) window.NotaAfterRenderScore();
+  })();
 })();
 </script>
 </body>
