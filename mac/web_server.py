@@ -431,7 +431,14 @@ class NotaHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/first-run":
             flag = os.path.join(BASE_DIR, ".first_run")
-            self._send_json({"firstRun": os.path.isfile(flag)}, 200)
+            lang_fp = os.path.join(BASE_DIR, "installer_lang.txt")
+            inst_lang = ""
+            if os.path.isfile(lang_fp):
+                try:
+                    inst_lang = open(lang_fp, "r", encoding="utf-8").read().strip()
+                except Exception:
+                    pass
+            self._send_json({"firstRun": os.path.isfile(flag), "installerLang": inst_lang}, 200)
             return
 
         if parsed.path in ("/api/auth/me", "/api/library"):
@@ -758,6 +765,52 @@ class NotaHandler(BaseHTTPRequestHandler):
                         shutil.rmtree(work_dir, ignore_errors=True)
                     except Exception:
                         pass
+
+        if parsed.path == "/api/preprocess-image":
+            try:
+                import cv2
+                import numpy as np
+                payload = json.loads(body.decode("utf-8", errors="replace"))
+                raw_b64 = str(payload.get("data") or "")
+                if "," in raw_b64:
+                    raw_b64 = raw_b64.split(",", 1)[1]
+                img_bytes = base64.b64decode(raw_b64)
+                arr = np.frombuffer(img_bytes, dtype=np.uint8)
+                img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                if img is None:
+                    self._send_json({"error": "无法解析图片"}, 400)
+                    return
+                rot = int(payload.get("rotate") or 0) % 360
+                if rot == 90:
+                    img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+                elif rot == 180:
+                    img = cv2.rotate(img, cv2.ROTATE_180)
+                elif rot == 270:
+                    img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+                if payload.get("deshadow", True):
+                    # Illumination shadow removal (divide by morphological background)
+                    dil = cv2.dilate(gray, np.ones((7, 7), np.uint8))
+                    bg = cv2.medianBlur(dil, 31)
+                    diff = 255 - cv2.absdiff(gray, bg)
+                    gray = cv2.normalize(diff, None, 0, 255, cv2.NORM_MINMAX)
+                if payload.get("enhance", True):
+                    # Crisp print-like contrast enhancement preserving thin staff lines
+                    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+                    gray = clahe.apply(gray)
+                    _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+                    # Blend 65% crisp Otsu + 35% clean grayscale to keep fine stems/dots anti-aliased
+                    gray = cv2.addWeighted(bw, 0.65, gray, 0.35, 0)
+                ok, buf = cv2.imencode(".png", gray)
+                if not ok:
+                    self._send_json({"error": "编码失败"}, 500)
+                    return
+                out_b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+                self._send_json({"ok": True, "data": out_b64, "dataUrl": "data:image/png;base64," + out_b64}, 200)
+                return
+            except Exception as ex:
+                self._send_json({"error": "预处理失败: " + str(ex)}, 500)
+                return
 
         if parsed.path.startswith("/api/cancel/"):
             jid = parsed.path[len("/api/cancel/"):].strip("/")

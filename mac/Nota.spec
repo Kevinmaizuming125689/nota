@@ -121,8 +121,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "Nota",
         "CFBundleDisplayName": "Nota",
-        "CFBundleVersion": "2.2.0",
-        "CFBundleShortVersionString": "2.2.0",
+        "CFBundleVersion": "2.3.0",
+        "CFBundleShortVersionString": "2.3.0",
         "NSHighResolutionCapable": True,
         "LSMinimumSystemVersion": "12.0",
         "NSRequiresAquaSystemAppearance": False,

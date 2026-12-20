@@ -54,7 +54,7 @@ fi
 codesign --force --deep --sign - "dist/Nota.app" || true
 
 ARCH="$(uname -m)"
-DMG_NAME="dist/Nota-v2.2.0-macOS-${ARCH}.dmg"
+DMG_NAME="dist/Nota-v2.3.0-macOS-${ARCH}.dmg"
 DMG_STAGE="build/dmg_stage"
 rm -rf "$DMG_STAGE" "$DMG_NAME"
 mkdir -p "$DMG_STAGE"
