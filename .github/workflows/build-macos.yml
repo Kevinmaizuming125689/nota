@@ -80,13 +80,13 @@ jobs:
           path: mac/dist/preview/
           retention-days: 30
 
-      - name: Attach DMG to v2.2.0 GitHub Release
+      - name: Attach DMG to v2.3.0 GitHub Release
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v2.2.0 >/dev/null 2>&1; then
-            gh release upload v2.2.0 mac/dist/*.dmg --clobber
+          if gh release view v2.3.0 >/dev/null 2>&1; then
+            gh release upload v2.3.0 mac/dist/*.dmg --clobber
           else
-            gh release create v2.2.0 mac/dist/*.dmg --title "Nota v2.2.0（全离线整合版）" --notes "Nota v2.2.0 更新：V2 识谱引擎全面提速与精准化、全局拍号锁死、重升号映射修复、满宽竖版 PDF/PNG/MIDI/MusicXML 导出修复、跨平台 macOS 同步更新。"
+            gh release create v2.3.0 mac/dist/*.dmg --title "Nota v2.3.0（全离线整合版）" --notes "Nota v2.3.0 更新：30 大小调全调号一键转调、歌词行编辑与自动跳音、拍照谱去阴影增强、保存菜单 Popover + 本地 5 份版本快照、多曲目合集 PDF 册子导出、百小节渲染重排极致提速，macOS / Windows 双端同步。"
           fi
