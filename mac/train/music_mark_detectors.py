@@ -87,19 +87,20 @@ def detect_multimeasure_rest_in_bar(gray, raw_st, rx1, rx2, page_ocr_boxes=None)
     if cur_s >= 0 and len(thick_mask) - cur_s > best_len:
         best_len, best_s, best_e = len(thick_mask) - cur_s, cur_s, len(thick_mask)
 
-    if best_len < max(int(d * 2.8), int(bar_w * 0.32)):
+    if best_len < max(int(d * 2.4), int(bar_w * 0.25)):
         return 0
 
     # Verify the spaces above (between line 0 and line 1) and below (between line 3 and line 4) are mostly empty
-    # (distinguishes H-bar rest from dense beamed notes on line 2!)
-    s0_y0 = max(0, int(round(lines[0] + d * 0.22)))
-    s0_y1 = min(h, int(round(lines[1] - d * 0.22)))
-    s3_y0 = max(0, int(round(lines[3] + d * 0.22)))
-    s3_y1 = min(h, int(round(lines[4] - d * 0.22)))
+    # (distinguishes H-bar rest from dense beamed notes on line 2! Use >= 2px staff-line halo clearance on low-DPI photos!)
+    halo = max(2.0, d * 0.25)
+    s0_y0 = max(0, int(round(lines[0] + halo)))
+    s0_y1 = min(h, int(round(lines[1] - halo)))
+    s3_y0 = max(0, int(round(lines[3] + halo)))
+    s3_y1 = min(h, int(round(lines[4] - halo)))
     bx0, bx1 = x1 + best_s, x1 + best_e
-    if s0_y1 > s0_y0 and ink[s0_y0:s0_y1, bx0:bx1].mean() > 0.14:
+    if s0_y1 - s0_y0 >= 3 and ink[s0_y0:s0_y1, bx0:bx1].mean() > 0.16:
         return 0
-    if s3_y1 > s3_y0 and ink[s3_y0:s3_y1, bx0:bx1].mean() > 0.14:
+    if s3_y1 - s3_y0 >= 3 and ink[s3_y0:s3_y1, bx0:bx1].mean() > 0.16:
         return 0
 
     # Read integer N directly above the staff centered over [bx0, bx1]
@@ -283,6 +284,25 @@ def detect_hairpins_in_system(gray, sys_st, bar_xs_raw):
                     if ly_d < ly_u:
                         kind = "dim"
                 if not kind:
+                    continue
+
+                # Strict continuous-arm ink verification: real engraved hairpins are SOLID continuous lines (>= 78% ink
+                # along both arms), whereas italic expression text ('ma sempre ben marcato...') has huge inter-letter gaps!
+                def _arm_continuity(x_a, y_a, x_b, y_b):
+                    n_pts = max(12, int(round(np.hypot(x_b - x_a, y_b - y_a))))
+                    xs_l = np.linspace(x_a, x_b, n_pts)
+                    ys_l = np.linspace(y_a, y_b, n_pts)
+                    hits = 0
+                    rh_r, rw_r = roi.shape
+                    for px, py in zip(xs_l, ys_l):
+                        ix, iy = int(round(px)), int(round(py))
+                        y_lo, y_hi = max(0, iy - 1), min(rh_r, iy + 2)
+                        x_lo, x_hi = max(0, ix - 1), min(rw_r, ix + 2)
+                        if y_hi > y_lo and x_hi > x_lo and roi[y_lo:y_hi, x_lo:x_hi].any():
+                            hits += 1
+                    return hits / float(n_pts)
+
+                if _arm_continuity(ux1, uy1, ux2, uy2) < 0.78 or _arm_continuity(dx1, dy1, dx2, dy2) < 0.78:
                     continue
 
                 # Strict hollow interior check at the open quarter: must be >= 85% pure white between the two arms!
@@ -574,7 +594,7 @@ def detect_volta_brackets_in_system(gray, top_raw, bar_xs_raw, page_ocr_boxes, s
                 ocx = 0.5 * (ox1 + ox2)
                 if (bx1 - d * 0.5) <= ocx <= (bx1 + max(d * 3.8, (bx2 - bx1) * 0.42)) and (by1 - d * 0.3) <= oy1 <= (by2 + d * 2.6):
                     t_clean = raw_txt.strip()
-                    if re.fullmatch(r"1\.?|[Il]\.", t_clean) or re.search(r"(?:^|[Vv\s])1\.$", t_clean):
+                    if re.fullmatch(r"1\.?|[IlJj]\.", t_clean) or re.search(r"(?:^|[Vv\s])1\.$", t_clean):
                         label = "1."
                         break
                     m = re.fullmatch(r"([23])\.", t_clean)
@@ -597,7 +617,7 @@ def detect_volta_brackets_in_system(gray, top_raw, bar_xs_raw, page_ocr_boxes, s
                     if conf < 0.45:
                         continue
                     t_clean = txt.strip()
-                    if re.fullmatch(r"1\.?|[Il]\.", t_clean) or re.search(r"(?:^|[Vv\s])1\.$", t_clean):
+                    if re.fullmatch(r"1\.?|[IlJj]\.", t_clean) or re.search(r"(?:^|[Vv\s])1\.$", t_clean):
                         label = "1."
                         break
                     m = re.fullmatch(r"([23])\.", t_clean)

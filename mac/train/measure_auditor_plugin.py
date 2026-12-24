@@ -195,6 +195,52 @@ def _detect_geometric_flat_left_of(res_zoom, x_nh, y_nh, d):
     return False
 
 
+def _detect_geometric_double_sharp_left_of(res_zoom, x_nh, y_nh, d):
+    """Detect an engraved double-sharp glyph (× / 𝄪) immediately left of a notehead at (x_nh, y_nh).
+    Signature of ×: compact square (0.55..1.35*d wide & tall, NOT tall like #/b/♮!) centered at y_nh
+    with dark ink on BOTH diagonals and hollow notches at top-mid / bottom-mid!"""
+    h, w = res_zoom.shape
+    x0 = max(0, int(round(x_nh - d * 2.5)))
+    x1 = min(w, int(round(x_nh - d * 0.35)))
+    y0 = max(0, int(round(y_nh - d * 0.95)))
+    y1 = min(h, int(round(y_nh + d * 0.95)))
+    if x1 - x0 < max(5, int(round(d * 0.55))) or y1 - y0 < max(5, int(round(d * 0.55))):
+        return False
+    # Erase long horizontal staff lines on a wider strip so an in-staff '×' touching staff lines is cleanly isolated!
+    wx0, wx1 = max(0, x0 - int(round(d * 2.0))), min(w, x1 + int(round(d * 2.0)))
+    wide = (res_zoom[y0:y1, wx0:wx1] < 180).astype(np.uint8)
+    h_k = max(14, int(round(d * 1.8)))
+    h_lines = cv2.morphologyEx(wide, cv2.MORPH_OPEN, np.ones((1, h_k), np.uint8))
+    v_keep = cv2.morphologyEx(wide, cv2.MORPH_OPEN, np.ones((3, 1), np.uint8))
+    wide_clean = cv2.bitwise_and(wide, cv2.bitwise_not(cv2.bitwise_and(h_lines, cv2.bitwise_not(v_keep))))
+    roi = wide_clean[:, (x0 - wx0):(x1 - wx0)]
+    n_cc, labels, stats, centroids = cv2.connectedComponentsWithStats(roi)
+    for k in range(1, n_cc):
+        bx, by, bw, bh, area = stats[k]
+        if not (d * 0.52 <= bw <= d * 1.38 and d * 0.52 <= bh <= d * 1.38):
+            continue
+        ar = bw / max(1.0, float(bh))
+        if not (0.68 <= ar <= 1.42):
+            continue
+        fill = area / max(1.0, float(bw * bh))
+        if not (0.28 <= fill <= 0.78):
+            continue
+        cy = y0 + float(centroids[k][1])
+        if abs(cy - y_nh) > d * 0.45:
+            continue
+        sub = (labels[by:by + bh, bx:bx + bw] == k).astype(np.uint8)
+        # Check 4 corners (× has thick serifs/arms in all 4 corners) + center crossing!
+        r3, c3 = max(1, bh // 3), max(1, bw // 3)
+        tl = float(sub[:r3, :c3].mean())
+        tr = float(sub[:r3, -c3:].mean())
+        bl = float(sub[-r3:, :c3].mean())
+        br = float(sub[-r3:, -c3:].mean())
+        mid = float(sub[r3:bh - r3 if bh - r3 > r3 else r3 + 1, c3:bw - c3 if bw - c3 > c3 else c3 + 1].mean())
+        if min(tl, tr, bl, br) >= 0.25 and mid >= 0.35:
+            return True
+    return False
+
+
 def _locate_notehead_x(res_zoom, probs, x_scan0, ix2, ev_ratio, y_nh, d):
     """Locate the exact horizontal center x_nh of a notehead near ev_ratio at vertical coordinate y_nh."""
     h, w = res_zoom.shape
@@ -264,9 +310,10 @@ def audit_measure_noteheads_visual(mm, res_zoom, probs, local_st, staff_num=1):
                 continue
             step = ev.get("Step", "")
             octv = int(ev.get("Octave", 4))
+            vis_octv = octv - (1 if ev.get("_8vaApplied") else 0)
             if not step:
                 continue
-            y_nh = _y_from_diatonic(step, octv, lines, d, clef)
+            y_nh = _y_from_diatonic(step, vis_octv, lines, d, clef)
             if y_nh < 2 or y_nh >= res_zoom.shape[0] - 2:
                 continue
             ev_ratio = float(ev.get("StartBeat", 0.0)) / max(0.5, tot)
@@ -299,9 +346,10 @@ def audit_measure_noteheads_visual(mm, res_zoom, probs, local_st, staff_num=1):
                 continue
             step = ev.get("Step", "")
             octv = int(ev.get("Octave", 4))
+            vis_octv = octv - (1 if ev.get("_8vaApplied") else 0)
             if not step:
                 continue
-            y_nh = _y_from_diatonic(step, octv, lines, d, clef)
+            y_nh = _y_from_diatonic(step, vis_octv, lines, d, clef)
             if y_nh < 2 or y_nh >= res_zoom.shape[0] - 2:
                 continue
             ev_ratio = float(ev.get("StartBeat", 0.0)) / max(0.5, tot)
@@ -335,9 +383,10 @@ def audit_measure_noteheads_visual(mm, res_zoom, probs, local_st, staff_num=1):
             continue
         step = ev.get("Step", "")
         octv = int(ev.get("Octave", 4))
+        vis_octv = octv - (1 if ev.get("_8vaApplied") else 0)
         if not step:
             continue
-        y_nh = _y_from_diatonic(step, octv, lines, d, clef)
+        y_nh = _y_from_diatonic(step, vis_octv, lines, d, clef)
         if y_nh < 2 or y_nh >= res_zoom.shape[0] - 2:
             continue
         ev_ratio = float(ev.get("StartBeat", 0.0)) / max(0.5, tot)
@@ -427,9 +476,10 @@ def verify_measure_accidentals(mm, res_zoom, probs, local_st, is_first_bar_in_sy
     for ev in s1_notes:
         step = ev.get("Step", "")
         octv = int(ev.get("Octave", 4))
+        vis_octv = octv - (1 if ev.get("_8vaApplied") else 0)
         if not step or step not in STEP_TO_SEMI:
             continue
-        y_nh = _y_from_diatonic(step, octv, lines, d, clef)
+        y_nh = _y_from_diatonic(step, vis_octv, lines, d, clef)
         if y_nh < 4 or y_nh >= lh - 4:
             continue
         is_ledger = (y_nh < lines[0] - d * 1.2) or (y_nh > lines[4] + d * 1.2)
@@ -446,8 +496,15 @@ def verify_measure_accidentals(mm, res_zoom, probs, local_st, is_first_bar_in_sy
             ac_map = {1: 1, 2: -1, 3: 0, 4: 2, 5: -2}
             if is_ledger and best_ac in ac_map and float(p_acc[best_ac]) >= 0.88:
                 found_alt = ac_map[best_ac]
-            elif (not is_ledger) and best_ac in (4, 5) and float(p_acc[best_ac]) >= 0.90:
-                found_alt = ac_map[best_ac]
+            elif (not is_ledger) and best_ac in (4, 5):
+                # Sharp keys (e.g. G#m / B major with 5#) frequently use F##/C##/G## which homr misreads as natural (Alter=0)!
+                th_dbl = 0.76 if (best_ac == 4 and fifths >= 3 and int(ev.get("Alter", 0)) == 0) else 0.88
+                if float(p_acc[best_ac]) >= th_dbl:
+                    found_alt = ac_map[best_ac]
+            # Hybrid neural + geometric double-sharp rescue (p_acc[4] >= 0.55 AND crisp compact '×' glyph!)
+            if found_alt is None and fifths >= 3 and int(ev.get("Alter", 0)) == 0 and float(p_acc[4]) >= 0.55:
+                if _detect_geometric_double_sharp_left_of(res_zoom, x_nh, y_nh, d):
+                    found_alt = 2
 
         # B. Direct geometric flat (♭) contour verifier — 100% crisp on high/low ledger lines!
         if is_ledger and found_alt is None and int(ev.get("Alter", 0)) == 0 and _detect_geometric_flat_left_of(res_zoom, x_nh, y_nh, d):
@@ -471,6 +528,13 @@ def verify_measure_accidentals(mm, res_zoom, probs, local_st, is_first_bar_in_sy
             ev["Alter"] = found_alt
             ev["Midi"] = (octv + 1) * 12 + STEP_TO_SEMI[step] + found_alt
             fixes += 1
+            # Propagate verified accidental to any simultaneous double-stemmed voice duplicate at the same pitch/beat!
+            ev_sb = float(ev.get("StartBeat", 0.0))
+            for dup in s1_notes:
+                if dup is not ev and dup.get("Step") == step and int(dup.get("Octave", 4)) == octv:
+                    if abs(float(dup.get("StartBeat", 0.0)) - ev_sb) <= 0.05 and int(dup.get("Alter", 0)) != found_alt:
+                        dup["Alter"] = found_alt
+                        dup["Midi"] = ev["Midi"]
 
     return fixes
 

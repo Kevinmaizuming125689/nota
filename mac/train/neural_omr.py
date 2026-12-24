@@ -189,6 +189,7 @@ def detect_staves_raw(gray):
     min_peak_val = max(4.5, max_rs * 0.16)
     win_r = 4
     peaks = []
+    peak_scores = []
     for y in range(win_r, h - win_r):
         v = row_score[y]
         if v < min_peak_val:
@@ -202,8 +203,10 @@ def detect_staves_raw(gray):
             py = ws / max(1e-6, wt)
             if not peaks or (py - peaks[-1]) >= 4.5:
                 peaks.append(py)
-            elif v > row_score[int(round(peaks[-1]))]:
+                peak_scores.append(float(v))
+            elif v > peak_scores[-1]:
                 peaks[-1] = py
+                peak_scores[-1] = float(v)
 
     if len(peaks) < 4:
         return [], 12.0
@@ -224,12 +227,10 @@ def detect_staves_raw(gray):
     # Adaptive ink mask for verifying horizontal span of each matched 5-line staff
     ink = (horiz_gray >= max(10, int(max_rs * 0.25))).astype(np.uint8)
 
-    # Match 5-line staves using 4-of-5 grid tolerance (recovers staves even if 1 line is faint/broken!)
-    used = [False] * len(peaks)
-    staves = []
+    # Globally score ALL 4-of-5 / 5-of-5 candidate staves first (prevents dense 32nd-note horizontal beams
+    # from greedily stealing real staff-line peaks before the true 5-of-5 full-width staff is formed!)
+    cands = []
     for i in range(len(peaks)):
-        if used[i]:
-            continue
         y0 = peaks[i]
         matched_idx = [i]
         matched_k = [0]
@@ -237,8 +238,6 @@ def detect_staves_raw(gray):
             exp_y = y0 + k * d_est
             best_j, best_err = -1, d_est * 0.28
             for j in range(i + 1, len(peaks)):
-                if used[j]:
-                    continue
                 err = abs(peaks[j] - exp_y)
                 if err < best_err:
                     best_err = err
@@ -261,49 +260,77 @@ def detect_staves_raw(gray):
                     hits += ink[r0:r1, :].any(axis=0).astype(np.int32)
                 cols = np.where(hits >= 4)[0]
                 if len(cols) > w * 0.28:
-                    if all(abs(lines[0] - ex["lines"][0]) > d_est * 3.8 for ex in staves):
-                        for j in matched_idx:
-                            used[j] = True
-                        # Refine true left_x / right_x using raw darkness (so clefs/flats at staff ends never shrink left_x!)
-                        raw_ink = (work < 210).astype(np.uint8)
-                        raw_hits = np.zeros(w, dtype=np.int32)
-                        for ly in lines:
-                            r0 = max(0, int(round(ly)) - 2)
-                            r1 = min(h, int(round(ly)) + 3)
-                            raw_hits += raw_ink[r0:r1, :].any(axis=0).astype(np.int32)
-                        c_left = int(cols[0])
-                        c_right = int(cols[-1])
-                        # Walk outward from c_left / c_right while staff lines exist on raw_ink (allowing <= 4px gaps for clefs)
-                        lx_ref = c_left
-                        gap_run = 0
-                        for cx in range(c_left, max(-1, c_left - int(round(w * 0.16))), -1):
-                            if raw_hits[cx] >= 4:
-                                lx_ref = cx
-                                gap_run = 0
-                            else:
-                                gap_run += 1
-                                if gap_run > max(6, int(round(d_est * 0.8))):
-                                    break
-                        rx_ref = c_right
-                        gap_run = 0
-                        for cx in range(c_right, min(w, c_right + int(round(w * 0.16)))):
-                            if raw_hits[cx] >= 4:
-                                rx_ref = cx
-                                gap_run = 0
-                            else:
-                                gap_run += 1
-                                if gap_run > max(6, int(round(d_est * 0.8))):
-                                    break
-                        staves.append({
-                            "lines": [ly / det_sc for ly in lines],
-                            "d": float(b) / det_sc,
-                            "left_x": int(round(lx_ref / det_sc)),
-                            "right_x": int(round(rx_ref / det_sc)),
-                        })
-    # Filter out any narrow phantom staff (< 55% of the widest real staff on the page)
+                    mean_sc = float(np.mean([peak_scores[j] for j in matched_idx]))
+                    span_w = int(cols[-1] - cols[0])
+                    score = (len(matched_idx), mean_sc * (span_w / float(max(1, w))))
+                    cands.append((score, matched_idx, lines, float(b), int(cols[0]), int(cols[-1]), mean_sc))
+
+    # Select non-overlapping staves in descending quality order (5-of-5 full-width staves always win!)
+    cands.sort(key=lambda c: c[0], reverse=True)
+    used = [False] * len(peaks)
+    raw_ink = (work < 210).astype(np.uint8)
+    staves = []
+    for score, matched_idx, lines, b, c_left, c_right, mean_sc in cands:
+        if any(used[j] for j in matched_idx):
+            continue
+        if any(abs(lines[0] - ex["lines"][0] * det_sc) <= d_est * 3.8 for ex in staves):
+            continue
+        for j in matched_idx:
+            used[j] = True
+        # Refine true left_x / right_x using raw darkness (so clefs/flats at staff ends never shrink left_x!)
+        raw_hits = np.zeros(w, dtype=np.int32)
+        for ly in lines:
+            r0 = max(0, int(round(ly)) - 2)
+            r1 = min(h, int(round(ly)) + 3)
+            raw_hits += raw_ink[r0:r1, :].any(axis=0).astype(np.int32)
+        lx_ref = c_left
+        gap_run = 0
+        for cx in range(c_left, max(-1, c_left - int(round(w * 0.16))), -1):
+            if raw_hits[cx] >= 4:
+                lx_ref = cx
+                gap_run = 0
+            else:
+                gap_run += 1
+                if gap_run > max(6, int(round(d_est * 0.8))):
+                    break
+        rx_ref = c_right
+        gap_run = 0
+        for cx in range(c_right, min(w, c_right + int(round(w * 0.16)))):
+            if raw_hits[cx] >= 4:
+                rx_ref = cx
+                gap_run = 0
+            else:
+                gap_run += 1
+                if gap_run > max(6, int(round(d_est * 0.8))):
+                    break
+        staves.append({
+            "lines": [ly / det_sc for ly in lines],
+            "d": float(b) / det_sc,
+            "left_x": int(round(lx_ref / det_sc)),
+            "right_x": int(round(rx_ref / det_sc)),
+            "_mean_sc": mean_sc,
+        })
+
+    staves.sort(key=lambda s: s["lines"][0])
+    # Filter out narrow phantom staves AND indented horizontal 32nd-note beam stacks
     if len(staves) >= 2:
         max_sw = max(s["right_x"] - s["left_x"] for s in staves)
-        staves = [s for s in staves if (s["right_x"] - s["left_x"]) >= max_sw * 0.55]
+        max_ms = max(s.get("_mean_sc", 1.0) for s in staves)
+        med_lx = float(np.median([s["left_x"] for s in staves]))
+        d_med = float(np.median([s["d"] for s in staves]))
+        kept = []
+        for s in staves:
+            sw = s["right_x"] - s["left_x"]
+            if sw < max_sw * 0.55:
+                continue
+            if (s["left_x"] - med_lx) > d_med * 12.0 and s.get("_mean_sc", 0.0) < max_ms * 0.72:
+                continue
+            s.pop("_mean_sc", None)
+            kept.append(s)
+        staves = kept
+    else:
+        for s in staves:
+            s.pop("_mean_sc", None)
     return staves, d_est / det_sc
 
 

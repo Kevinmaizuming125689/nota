@@ -158,7 +158,12 @@ def run_homr_image(img_path, homr_exe="", work_dir=None, timeout=240):
                 fn(img_path, cfg, xml_args)
             return True
         except Exception as e:
+            msg_l = str(e).lower()
             print(f"[Nota OMR] in-process homr fallback: {e}", flush=True)
+            # If TrOMR/SegNet itself confirms the crop has no staffs or no noteheads/clefs,
+            # spawning a separate homr.exe subprocess on the identical image will only waste 2-3s!
+            if "no staffs found" in msg_l or "no noteheads" in msg_l or "no clefs" in msg_l:
+                return False
 
     if homr_exe:
         subprocess.run(
@@ -890,19 +895,76 @@ def _retry_single_measure_with_homr(homr_exe, work_dir, raw_gray, top_raw, rx1, 
     return None, next_id
 
 
-def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_counts=None, homr_exe="", work_dir="", raw_gray=None):
+def _detect_grand_staff_barlines(gray, raw_sys):
+    """Detect exact physical measure boundaries [(x0, x1), ...] on a 2-staff Grand Staff using
+    full-height vertical ink continuity across BOTH Staff 1 AND Staff 2 (top.lines[0]..bot.lines[4]).
+    Impossible for note stems to span both staves + inter-staff gap -> near-100% precision!"""
+    if len(raw_sys) < 2 or gray is None:
+        return []
+    h, w = gray.shape
+    y0 = max(0, int(round(raw_sys[0]["lines"][0])))
+    y1 = min(h - 1, int(round(raw_sys[-1]["lines"][4])))
+    lx = max(0, int(raw_sys[0]["left_x"]))
+    rx = min(w - 1, int(raw_sys[0]["right_x"]))
+    ds = max(5.0, float(raw_sys[0]["d"]))
+    if y1 <= y0 + int(ds * 6) or rx <= lx + int(ds * 4):
+        return []
+    col_cov = (gray[y0:y1 + 1, lx:rx + 1] < 190).mean(axis=0)
+    xs = []
+    x = 0
+    while x < len(col_cov):
+        if col_cov[x] >= 0.88:
+            xs_s = x
+            while x + 1 < len(col_cov) and col_cov[x + 1] >= 0.80:
+                x += 1
+            cx = lx + (xs_s + x) // 2
+            if not xs or cx - xs[-1] > ds * 2.5:
+                xs.append(cx)
+        x += 1
+    inner = [b for b in xs if lx + ds * 3.5 < b < rx - ds * 2.5]
+    pts = [lx] + inner + [rx]
+    return [(pts[i], pts[i + 1]) for i in range(len(pts) - 1) if pts[i + 1] - pts[i] >= ds * 3.0]
+
+
+def _merge_two_measures(m_a, m_b):
+    """Merge phantom-split bar m_b into m_a (shifting m_b's StartBeat by m_a's duration per staff/voice)."""
+    for st in (1, 2):
+        a_evs = [e for e in m_a["Events"] if e["Staff"] == st and not e["IsChord"] and not e["IsGrace"]]
+        b_evs = [e for e in m_b["Events"] if e["Staff"] == st]
+        if not b_evs:
+            continue
+        # If m_a is all-rest on this staff while m_b has real notes, keep real notes cleanly
+        a_real = any(not e["IsRest"] and e["Midi"] >= 0 for e in a_evs)
+        b_real = any(not e["IsRest"] and e["Midi"] >= 0 for e in b_evs)
+        offset = sum(float(e.get("DurationBeats", 0.0)) for e in a_evs if e.get("Voice") == (a_evs[0].get("Voice") if a_evs else "1")) if a_evs else 0.0
+        if not a_real and b_real:
+            m_a["Events"] = [e for e in m_a["Events"] if e["Staff"] != st] + b_evs
+        elif a_real and not b_real:
+            continue
+        else:
+            for e in b_evs:
+                e["StartBeat"] = round(float(e.get("StartBeat", 0.0)) + offset, 5)
+            m_a["Events"].extend(b_evs)
+    if m_b.get("RightBarline") and not m_a.get("RightBarline"):
+        m_a["RightBarline"] = m_b["RightBarline"]
+    if m_b.get("LeftClef"):
+        m_a["LeftClef"] = m_b["LeftClef"]
+    clean_polyphonic_voices_in_measure(m_a)
+
+
+def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_counts=None, homr_exe="", work_dir="", raw_gray=None, open_8va_in=False):
     """Per-measure 2x zoomed TTA verification + dedicated geometric & OCR detectors with ZERO measure-index drift:
-    1. Uses exact per-system measure counts so zoomed crops ALWAYS align 1-to-1 with their true measure!
+    1. Uses exact per-system measure counts + Grand-Staff physical barline reconciliation (eliminates phantom bar splits!).
     2. Full-page RapidOCR maps mid-score tempo changes (rit., accel., a tempo, ♩=158, 渐慢/渐快/原速) & text cresc./dim.
     3. Strict geometric Hairpin (< cresc / > dim) & Fermata (𝄐) detection
     4. True zoomed single-measure TrOMR + U-Net recovery whenever a bar with real notes was mistakenly dropped as rest-only!
     """
     if not page_measures or model is None:
-        return
+        return open_8va_in
     try:
         raw_staves, _ = detect_staves_raw(gray)
         if not raw_staves:
-            return
+            return open_8va_in
         d_raw = float(np.median([s["d"] for s in raw_staves]))
         resized_full, probs_full, sc_full = run_unet_tiled(gray, model, d_raw)
         staves = [{
@@ -913,6 +975,53 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
             "raw": rs,
         } for rs in raw_staves]
         systems = group_into_systems(resized_full, staves)
+
+        # Pre-pass: Reconcile Grand-Staff phantom bar splits against physical full-height grand-staff barlines!
+        if sys_meas_counts and len(sys_meas_counts) == len(systems):
+            merged_page = []
+            new_counts = []
+            mp = 0
+            any_merged = False
+            for si, sys_staves in enumerate(systems):
+                cnt = sys_meas_counts[si]
+                s_ms = list(page_measures[mp:mp + cnt])
+                mp += cnt
+                raw_sys = [st["raw"] for st in sys_staves]
+                if len(raw_sys) >= 2 and len(s_ms) >= 2:
+                    g_bars = _detect_grand_staff_barlines(gray, raw_sys)
+                    n_g = len(g_bars)
+                    # Only merge when homr strictly over-split (len(s_ms) > n_g >= 1) and never across repeat/volta!
+                    while n_g >= 1 and len(s_ms) > n_g:
+                        best_k, best_score = -1, -1e9
+                        for k in range(len(s_ms) - 1):
+                            ma, mb = s_ms[k], s_ms[k + 1]
+                            if ma.get("RightBarline") or mb.get("LeftBarline") or mb.get("Volta"):
+                                continue
+                            tgt = ma["Beats"] * (4.0 / max(1, ma["BeatType"]))
+                            ea = [e for e in ma["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
+                            eb = [e for e in mb["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
+                            ta = sum(float(e["DurationBeats"]) for e in ea if e["Voice"] == (ea[0]["Voice"] if ea else "1"))
+                            tb = sum(float(e["DurationBeats"]) for e in eb if e["Voice"] == (eb[0]["Voice"] if eb else "1"))
+                            # Prefer merging pairs that are under-full fragments or whose sum approaches target
+                            err_before = abs(ta - tgt) + abs(tb - tgt)
+                            err_after = abs((ta + tb) - tgt)
+                            gain = (err_before - err_after) + (2.0 if (ta < tgt * 0.75 or tb < tgt * 0.75) else 0.0)
+                            if gain > best_score:
+                                best_score, best_k = gain, k
+                        if best_k < 0 or best_score < -0.5:
+                            break
+                        _merge_two_measures(s_ms[best_k], s_ms[best_k + 1])
+                        s_ms.pop(best_k + 1)
+                        any_merged = True
+                merged_page.extend(s_ms)
+                new_counts.append(len(s_ms))
+            if any_merged and merged_page:
+                base_idx = page_measures[0]["Index"]
+                for i_m, mm_fix in enumerate(merged_page):
+                    mm_fix["Index"] = base_idx + i_m
+                    mm_fix["Number"] = str(base_idx + i_m + 1)
+                page_measures[:] = merged_page
+                sys_meas_counts = new_counts
 
         # Build exact per-system (bounds, bar_xs_raw, raw_sys) aligned 1-to-1 with sys_meas_counts (ZERO drift!)
         systems_raw = []
@@ -933,6 +1042,13 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                 cnt = len(bounds)
             m_end = min(len(page_measures), m_probe + cnt)
             actual_cnt = max(0, m_end - m_probe)
+
+            # Prefer exact physical grand-staff barlines whenever they match actual_cnt!
+            if len(raw_sys) >= 2 and actual_cnt > 0:
+                g_bars = _detect_grand_staff_barlines(gray, raw_sys)
+                if len(g_bars) == actual_cnt:
+                    bar_xs_raw = g_bars
+                    bounds = [(int(round(a * sc_full)), int(round(b * sc_full))) for a, b in bar_xs_raw]
 
             # If barline count != actual_cnt, subdivide [left_x, right_x] evenly into actual_cnt aligned regions!
             if actual_cnt > 0 and len(bar_xs_raw) != actual_cnt:
@@ -1017,7 +1133,7 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                             "HasTimeChange": False, "Beats": tmpl_m["Beats"], "BeatType": tmpl_m["BeatType"],
                             "Divisions": 1, "TempoBpm": 0.0, "TempoText": "", "RehearsalMark": "",
                             "Volta": v_lbl if k == 0 else "",
-                            "HasVoltaRoof": bool(v_lbl),
+                            "HasVoltaRoof": bool(v_lbl or vis_dummy[vi].get("HasVoltaRoof")),
                             "_VoltaAudited": True,
                             "Clef": tmpl_m["Clef"], "Hairpin": "", "MultiMeasureRestCount": 0,
                             "LeftBarline": "",
@@ -1039,10 +1155,64 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                 new_sys_ranges.append((s_start_new, s_end_new, exp_bar_xs))
             else:
                 s_start_new = len(rebuilt_measures)
-                rebuilt_measures.extend(sys_ms)
-                s_end_new = len(rebuilt_measures)
-                new_sys_bounds_all.append((bounds, bar_xs_raw, raw_sys, s_start_new, s_end_new, False))
-                new_sys_ranges.append((s_start_new, s_end_new, bar_xs_raw))
+                # Mixed-system H-bar rest expansion (e.g. CowboyFull Sys 2 [7] + notes, MacaoCapriccio M25 [4] + notes):
+                # Only expand an isolated single rest bar whose physical span [rx1, rx2] contains a confirmed [━━ N ━━] H-bar!
+                exp_mixed = []
+                exp_bxs = []
+                did_mix_exp = False
+                if len(raw_sys) == 1 and len(bar_xs_raw) == len(sys_ms):
+                    for mi_l, (mm_l, (rx1_l, rx2_l)) in enumerate(zip(sys_ms, bar_xs_raw)):
+                        is_rest_l = all(e["IsRest"] or e["Midi"] < 0 for e in mm_l["Events"])
+                        prev_is_rest = (mi_l > 0 and all(e["IsRest"] or e["Midi"] < 0 for e in sys_ms[mi_l - 1]["Events"]))
+                        next_is_rest = (mi_l + 1 < len(sys_ms) and all(e["IsRest"] or e["Midi"] < 0 for e in sys_ms[mi_l + 1]["Events"]))
+                        n_h_l = 0
+                        if is_rest_l and not (prev_is_rest and next_is_rest):
+                            n_h_l = mmd.detect_multimeasure_rest_in_bar(gray, raw0, rx1_l, rx2_l, page_ocr_boxes)
+                        if n_h_l >= 2:
+                            did_mix_exp = True
+                            rebuilt_any = True
+                            tb_l = mm_l["Beats"] * (4.0 / max(1, mm_l["BeatType"]))
+                            for k in range(n_h_l):
+                                nm_l = {
+                                    "Index": 0, "Number": "1",
+                                    "NewSystem": (mm_l["NewSystem"] if k == 0 else False),
+                                    "NewPage": False,
+                                    "HasKeyChange": (mm_l["HasKeyChange"] if k == 0 else False),
+                                    "KeyFifths": mm_l["KeyFifths"], "KeyMode": mm_l["KeyMode"],
+                                    "HasTimeChange": (mm_l["HasTimeChange"] if k == 0 else False),
+                                    "Beats": mm_l["Beats"], "BeatType": mm_l["BeatType"],
+                                    "Divisions": 1, "TempoBpm": (mm_l["TempoBpm"] if k == 0 else 0.0),
+                                    "TempoText": (mm_l["TempoText"] if k == 0 else ""),
+                                    "RehearsalMark": (mm_l["RehearsalMark"] if k == 0 else ""),
+                                    "Volta": (mm_l["Volta"] if k == 0 else ""),
+                                    "Clef": mm_l["Clef"], "Hairpin": "", "MultiMeasureRestCount": 0,
+                                    "LeftBarline": (mm_l["LeftBarline"] if k == 0 else ""),
+                                    "RightBarline": (mm_l["RightBarline"] if k == n_h_l - 1 else ""),
+                                    "Events": [{
+                                        "Id": 910000 + len(rebuilt_measures) + len(exp_mixed), "Staff": 1, "Voice": "1",
+                                        "StartBeat": 0.0, "DurationBeats": tb_l,
+                                        "IsRest": True, "IsMeasureRest": True, "IsChord": False, "IsGrace": False,
+                                        "Step": "", "Alter": 0, "Octave": 4, "Midi": -1,
+                                        "NoteType": "whole", "Dots": 0, "TupletActual": 0, "TupletNormal": 0, "TupletAction": "",
+                                        "BeamGroupId": 0, "TieStart": False, "TieStop": False, "SlurStart": False, "SlurStop": False,
+                                        "Articulations": "", "Lyric": "", "Dynamic": "", "ExpressionText": "",
+                                    }],
+                                }
+                                exp_mixed.append(nm_l)
+                                exp_bxs.append((rx1_l, rx2_l))
+                        else:
+                            exp_mixed.append(mm_l)
+                            exp_bxs.append((rx1_l, rx2_l))
+                if did_mix_exp:
+                    rebuilt_measures.extend(exp_mixed)
+                    s_end_new = len(rebuilt_measures)
+                    new_sys_bounds_all.append(([(int(round(a * sc_full)), int(round(b * sc_full))) for a, b in exp_bxs], exp_bxs, raw_sys, s_start_new, s_end_new, False))
+                    new_sys_ranges.append((s_start_new, s_end_new, exp_bxs))
+                else:
+                    rebuilt_measures.extend(sys_ms)
+                    s_end_new = len(rebuilt_measures)
+                    new_sys_bounds_all.append((bounds, bar_xs_raw, raw_sys, s_start_new, s_end_new, False))
+                    new_sys_ranges.append((s_start_new, s_end_new, bar_xs_raw))
 
         if rebuilt_any:
             base_idx = page_measures[0]["Index"]
@@ -1059,7 +1229,8 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
         svp.scan_whole_page_symbols(gray, systems_raw, [(b, bx, rs) for (b, bx, rs, _, _, _) in sys_bounds_all], page_measures)
 
         next_fallback_id = 800000
-        open_8va_carry = False
+        open_8va_carry = bool(open_8va_in)
+        active_s2_clef = "F"
         for si, (bounds, bar_xs_raw, raw_sys, sys_m_start, sys_m_end, is_rebuilt_hbar) in enumerate(sys_bounds_all):
             top_raw = raw_sys[0]
 
@@ -1168,6 +1339,7 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                         d_loc_art = float(local_st["d"]) if local_st and local_st.get("d") else 10.0
                         s1_notes_bar = [e for e in mm["Events"] if not e["IsRest"] and not e["IsChord"] and e["Staff"] == 1 and e.get("Midi", -1) >= 0]
                         # 3a. Sparse ornaments / bowings / tremolo (at most 1 strong peak per bar, strict high-precision gates)
+                        has_fast_piano = is_grand_sys and any(float(e.get("DurationBeats", 1.0)) <= 0.25 for e in s1_notes_bar)
                         for cname, atag, p_th, a_th, above_only in [
                             ("ornament", "trill", 0.90, 46, True),
                             ("bow_down", "down-bow", 0.91, 44, True),
@@ -1176,6 +1348,9 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                         ]:
                             # Never place string bowings (∏ / V) on Piano Grand Staves!
                             if is_grand_sys and atag in ("down-bow", "up-bow"):
+                                continue
+                            # Never mistake 16th/32nd piano beams for string tremolos!
+                            if atag == "tremolo" and has_fast_piano:
                                 continue
                             y_end = top_y_cut if above_only else probs.shape[1]
                             am = (probs[CID[cname], :y_end, ix1:ix2] > p_th).astype(np.uint8)
@@ -1229,10 +1404,27 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                                         cur.append(atag)
                                         e_tgt["Articulations"] = ",".join(cur)
 
-                        # 3b. Visual + rhythmic time signature recovery (3/4, 2/4, 6/8, 5/4, C=4/4, ₵=2/2)
-                        # Also detect opening or mid-bar Cut Time '₵' (2/2) vs Common Time 'C' (4/4)
+                        # 3b. Visual + rhythmic time signature recovery (3/4, 2/4, 6/8, 5/4, 3/2, C=4/4, ₵=2/2)
+                        # Also visually confirm homr-emitted HasTimeChange so real meter changes (IMG1 M6 3/4, Macao 3/2/2/2/5/4)
+                        # are ALWAYS preserved while phantom grand-staff hallucinations are still blocked!
+                        _STD_M = {(2, 4), (3, 4), (4, 4), (5, 4), (6, 4), (2, 2), (3, 2), (3, 8), (6, 8), (9, 8), (12, 8)}
                         evs_m = [e for e in mm["Events"] if e["Staff"] == 1 and not e["IsChord"] and not e["IsGrace"]]
-                        if any(not e["IsRest"] and e["Midi"] >= 0 for e in evs_m):
+                        has_real_m = any(not e["IsRest"] and e["Midi"] >= 0 for e in evs_m)
+                        cur_t = mm["Beats"] * (4.0 / max(1, mm["BeatType"]))
+                        if mm.get("HasTimeChange") and mm["Index"] > 0 and (mm["Beats"], mm["BeatType"]) in _STD_M and not mm.get("_VisualTimeConfirmed"):
+                            x_ts = (rx1 + int(round(top_raw["d"] * 2.5))) if bi == 0 else rx1
+                            ts_chk = mmd.detect_midbar_timesig_ocr(gray, top_raw, x_ts, cur_t)
+                            if ts_chk is None and bi == 0:
+                                ts_chk = mmd.detect_midbar_timesig_ocr(gray, top_raw, rx1 + int(round(top_raw["d"] * 5.0)), cur_t)
+                            if ts_chk is not None:
+                                mm["Beats"], mm["BeatType"] = ts_chk
+                                mm["_VisualTimeConfirmed"] = True
+                            elif (not is_grand_sys) and has_real_m:
+                                pv_c = evs_m[0]["Voice"]
+                                tot_c = sum(e["DurationBeats"] for e in evs_m if e["Voice"] == pv_c)
+                                if abs(tot_c - cur_t) < 0.12:
+                                    mm["_VisualTimeConfirmed"] = True
+                        if has_real_m:
                             pv_m = evs_m[0]["Voice"]
                             tot_m = sum(e["DurationBeats"] for e in evs_m if e["Voice"] == pv_m)
                             cur_t = mm["Beats"] * (4.0 / max(1, mm["BeatType"]))
@@ -1271,11 +1463,37 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
                                 prev_sys_bot=top_raw["lines"][4], next_sys_top=next_s_top,
                             )
                             if probs2 is not None and local_st2 is not None:
-                                # Infer Staff 2 clef from note median MIDI (La Campanella LH switches between Treble and Bass!)
-                                s2_midis = [e["Midi"] for e in mm["Events"] if e["Staff"] == 2 and not e["IsRest"] and e["Midi"] >= 0]
-                                local_st2["clef"] = "G" if (s2_midis and np.median(s2_midis) >= 62) else "F"
+                                # Visual Staff-2 Clef State Machine (U-Net clef_G vs clef_F + XML fallback)
+                                d2 = float(local_st2["d"])
+                                lx2_c = max(0, int(local_st2["left_x"]))
+                                rx2_c = min(probs2.shape[2], int(local_st2["right_x"]))
+                                y2_0 = max(0, int(round(local_st2["lines"][0] - d2 * 1.5)))
+                                y2_1 = min(probs2.shape[1], int(round(local_st2["lines"][4] + d2 * 1.5)))
+                                if bi == 0 and rx2_c > lx2_c + int(d2 * 2.0):
+                                    hdr_x1 = min(rx2_c, lx2_c + int(round(d2 * 4.5)))
+                                    cg_s = float(probs2[CID["clef_G"], y2_0:y2_1, lx2_c:hdr_x1].sum())
+                                    cf_s = float(probs2[CID["clef_F"], y2_0:y2_1, lx2_c:hdr_x1].sum())
+                                    if cg_s > 18.0 and cg_s > cf_s * 1.45:
+                                        active_s2_clef = "G"
+                                    elif cf_s > 18.0 and cf_s > cg_s * 1.45:
+                                        active_s2_clef = "F"
+                                    elif mm.get("LeftClef") in ("G", "F"):
+                                        active_s2_clef = mm["LeftClef"]
+                                    else:
+                                        s2_midis = [e["Midi"] for e in mm["Events"] if e["Staff"] == 2 and not e["IsRest"] and e["Midi"] >= 0]
+                                        active_s2_clef = "G" if (s2_midis and np.median(s2_midis) >= 62) else "F"
+                                local_st2["clef"] = active_s2_clef
                                 maplug.verify_measure_accidentals(mm, res_z2, probs2, local_st2, is_first_bar_in_sys=(bi == 0), staff_num=2)
                                 maplug.audit_measure_noteheads_visual(mm, res_z2, probs2, local_st2, staff_num=2)
+                                # Detect mid-bar / end-of-bar Staff 2 clef change (e.g. La Campanella M12 -> Bass, M14 -> Treble!)
+                                if rx2_c > lx2_c + int(d2 * 4.0):
+                                    tail_x0 = lx2_c + int(round((rx2_c - lx2_c) * 0.55))
+                                    cg_t = float(probs2[CID["clef_G"], y2_0:y2_1, tail_x0:rx2_c].sum())
+                                    cf_t = float(probs2[CID["clef_F"], y2_0:y2_1, tail_x0:rx2_c].sum())
+                                    if cg_t > 16.0 and cg_t > cf_t * 1.5:
+                                        active_s2_clef = "G"
+                                    elif cf_t > 16.0 and cf_t > cg_t * 1.5:
+                                        active_s2_clef = "F"
 
                         if not geo_ferm:
                             y_fend = max(1, int(round(local_st["lines"][0]))) if local_st and local_st.get("lines") else probs.shape[1]
@@ -1326,10 +1544,12 @@ def enrich_page_with_unet(gray, page_measures, model, page_idx=0, sys_meas_count
         )
         if n_fixed > 0:
             print(f"HybridOMR: MeasureAuditor fixed {n_fixed} measure(s) on page {page_idx + 1}", flush=True)
+        return open_8va_carry
     except Exception as ex:
         import traceback
         print("Zoomed U-Net verification skipped:", ex, flush=True)
         traceback.print_exc()
+        return open_8va_in
 
 
 def validate_meter_and_rests(score):
@@ -1780,6 +2000,7 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None, stats_cb=Non
     work_dir = tempfile.mkdtemp(prefix="hybrid_omr_")
     try:
         next_id = 1
+        page_8va_carry = False
         for p_idx, gray in enumerate(grays):
             if cancel_cb and cancel_cb():
                 raise RuntimeError("cancelled")
@@ -1819,8 +2040,33 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None, stats_cb=Non
                         page_measures.extend(sys_meas)
                         sys_meas_counts.append(len(sys_meas))
                     else:
-                        print(f"homr skipped sys {s_i + 1}", flush=True)
-                        sys_meas_counts.append(0)
+                        print(f"homr skipped sys {s_i + 1} -> emitting H-bar rest placeholder for U-Net expansion", flush=True)
+                        prev_m = page_measures[-1] if page_measures else (part["Measures"][-1] if part["Measures"] else None)
+                        p_b = prev_m["Beats"] if prev_m else 4
+                        p_bt = prev_m["BeatType"] if prev_m else 4
+                        p_kf = prev_m["KeyFifths"] if prev_m else 0
+                        p_idx_g = len(part["Measures"]) + len(page_measures)
+                        ph_bar = {
+                            "Index": p_idx_g, "Number": str(p_idx_g + 1),
+                            "NewSystem": (s_i > 0 or p_idx > 0), "NewPage": False,
+                            "HasKeyChange": False, "KeyFifths": p_kf, "KeyMode": "major",
+                            "HasTimeChange": False, "Beats": p_b, "BeatType": p_bt,
+                            "Divisions": 1, "TempoBpm": 0.0, "TempoText": "", "RehearsalMark": "",
+                            "Volta": "", "Clef": "G", "Hairpin": "", "MultiMeasureRestCount": 0,
+                            "LeftBarline": "", "RightBarline": "", "_HomrPlaceholder": True,
+                            "Events": [{
+                                "Id": next_id, "Staff": 1, "Voice": "1",
+                                "StartBeat": 0.0, "DurationBeats": p_b * (4.0 / max(1, p_bt)),
+                                "IsRest": True, "IsMeasureRest": True, "IsChord": False, "IsGrace": False,
+                                "Step": "", "Alter": 0, "Octave": 4, "Midi": -1,
+                                "NoteType": "whole", "Dots": 0, "TupletActual": 0, "TupletNormal": 0, "TupletAction": "",
+                                "BeamGroupId": 0, "TieStart": False, "TieStop": False, "SlurStart": False, "SlurStop": False,
+                                "Articulations": "", "Lyric": "", "Dynamic": "", "ExpressionText": "",
+                            }],
+                        }
+                        next_id += 1
+                        page_measures.append(ph_bar)
+                        sys_meas_counts.append(1)
                     # Real per-system progress inside this page's 100/N slice (0.05 -> 0.82)
                     _emit(f"正在识别第 {p_idx + 1}/{n_pages} 页（第 {s_i + 1}/{n_sys} 行谱表）...")
                     _emit_stats(
@@ -1859,10 +2105,11 @@ def recognize_hybrid(input_paths, progress_cb=None, cancel_cb=None, stats_cb=Non
                 _tu0 = _time.perf_counter()
                 _emit(f"HybridOMR: running per-measure 2x zoomed TTA + geometric mark verification on page {p_idx + 1}/{n_pages}...")
                 _emit_stats(totalPages=n_pages, curPage=p_idx + 1, completedPages=p_idx, curSys=len(systems), totalSys=max(1, len(systems)), pageFrac=0.85, phase="unet")
-                enrich_page_with_unet(
+                page_8va_carry = enrich_page_with_unet(
                     gray_dark, page_measures, unet_model, page_idx=p_idx,
                     sys_meas_counts=sys_meas_counts if sys_meas_counts else None,
-                    homr_exe=homr_exe, work_dir=work_dir, raw_gray=gray)
+                    homr_exe=homr_exe, work_dir=work_dir, raw_gray=gray,
+                    open_8va_in=page_8va_carry)
                 _t_unet += _time.perf_counter() - _tu0
 
             part["Measures"].extend(page_measures)
