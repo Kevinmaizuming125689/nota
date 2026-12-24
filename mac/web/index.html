@@ -511,8 +511,8 @@
   .mmrest-zeros { display: flex; align-items: flex-end; justify-content: space-around; width: 100%; }
 
   .measure-content {
-    flex: 1; display: flex; align-items: flex-end; justify-content: space-around;
-    padding: 0 7px; gap: 1px; position: relative; min-width: 0;
+    flex: 1 0 auto; display: flex; align-items: flex-end; justify-content: space-around;
+    padding: 0 9px; gap: 2px; position: relative; box-sizing: border-box;
   }
   .measure-content.divisi { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 4px; }
   .voice-row { display: flex; align-items: flex-end; justify-content: space-around; gap: 1px; width: 100%; }
@@ -529,9 +529,15 @@
   .beam-group { display: inline-flex; align-items: flex-end; position: relative; flex-shrink: 1; }
   .beam-group .note-col { padding: 0 2px; }
   .beam-group .note-col .zone-underlines { width: calc(100% + 4px); margin: 0 -2px; }
+  .beam-group .note-col:first-child .zone-underlines { width: calc(100% + 2px); margin-left: 0; }
+  .beam-group .note-col:last-child .zone-underlines { width: calc(100% + 2px); margin-right: 0; }
+  .beam-group .note-col:only-child .zone-underlines { width: 100%; margin: 0; }
   .measure-box.dense .note-col { min-width: 12px; padding: 0 1px; }
   .measure-box.dense .beam-group .note-col { padding: 0 1.2px; }
   .measure-box.dense .beam-group .note-col .zone-underlines { width: calc(100% + 2.4px); margin: 0 -1.2px; }
+  .measure-box.dense .beam-group .note-col:first-child .zone-underlines { width: calc(100% + 1.2px); margin-left: 0; }
+  .measure-box.dense .beam-group .note-col:last-child .zone-underlines { width: calc(100% + 1.2px); margin-right: 0; }
+  .measure-box.dense .beam-group .note-col:only-child .zone-underlines { width: 100%; margin: 0; }
 
   .note-col {
     display: inline-flex; flex-direction: column; align-items: center;
@@ -5567,6 +5573,7 @@
 
   function updateNoteEditorUI() {
     if (!selectedEvent) return;
+    if (document.querySelector(".auth-overlay.visible, .orig-overlay.visible, .unsaved-modal.open, .ob-overlay.open, .fb-modal.open, #resetAllModal.open, #snapshotOverlay.visible, #shortcutsOverlay.visible")) return;
     ensureOriginalSnapshot();
     syncHistoryButtons();
     const whole = isWholeGroupSelected();
@@ -6612,6 +6619,7 @@
       return;
     }
     if (!selectedEvent) return;
+    if (document.querySelector(".auth-overlay.visible, .orig-overlay.visible, .unsaved-modal.open, .ob-overlay.open, .fb-modal.open, #resetAllModal.open, #snapshotOverlay.visible, #shortcutsOverlay.visible")) return;
     if (e.key === "ArrowUp") { e.preventDefault(); applyMidiChange(e.shiftKey ? 12 : 1); }
     else if (e.key === "ArrowDown") { e.preventDefault(); applyMidiChange(e.shiftKey ? -12 : -1); }
     else if (e.key === "ArrowRight" && e.shiftKey) { e.preventDefault(); applyDurationChange(0.5); }
@@ -6630,7 +6638,7 @@
       const tonicOct = chooseBestTonicOctave(SCORE, key);
       const targetMidi = (tonicOct + 1) * 12 + key.semi + MAJOR_SEMIS[deg - 1];
       if (selectedEvent.IsRest || selectedEvent.Midi < 0) {
-        pushUndoSnapshot();
+        pushEditHistory();
         selectedEvent.IsRest = false;
         selectedEvent.Midi = targetMidi;
         delete selectedEvent.Step; delete selectedEvent.Alter; delete selectedEvent.Octave;
@@ -8212,6 +8220,10 @@
     });
     const sheetClone = el("sheetPaper").cloneNode(true);
     sheetClone.classList.add("has-score");
+    // Strip interactive editor/playback/diff highlights so exported PDF is 100% clean publication ink
+    sheetClone.querySelectorAll(".selected,.playing,.active-note,.note-edited,.diff-changed,.anomaly-bar").forEach(n => {
+      n.classList.remove("selected", "playing", "active-note", "note-edited", "diff-changed", "anomaly-bar");
+    });
     const redrawScript = `<script>
 (function(){
   const SYS_META = ${JSON.stringify(sysMeta)};
@@ -8247,45 +8259,19 @@
 })();
 <\/script>`;
     const pageRule =
-      '\n@page{size:A4 portrait;margin:10mm 8mm 10mm 8mm;}' +
-      'html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}' +
+      '\n@page{size:A4 portrait;margin:10mm 8mm 12mm 8mm;@bottom-center{content:"— " counter(page) " / " counter(pages) " —";font-family:"Times New Roman",Georgia,serif;font-size:8.5pt;color:#666;}}' +
+      'html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
       '.sheet-paper{width:728px!important;max-width:728px!important;box-sizing:border-box!important;box-shadow:none!important;border:none!important;border-radius:0!important;padding:0!important;margin:0!important;min-height:0!important;background:#fff!important;color:#111!important;overflow-x:hidden!important;}' +
+      '.sheet-header{margin-bottom:10px!important;padding-bottom:6px!important;}' +
       '.systems-container{width:728px!important;max-width:728px!important;gap:14px!important;margin-top:8px;}.systems-container.single-melody{gap:8px!important;}' +
       '.system-row{width:728px;box-sizing:border-box!important;break-inside:avoid;page-break-inside:avoid;padding-top:10px;padding-bottom:2px;margin-bottom:0!important;animation:none!important;overflow-x:hidden!important;}' +
-      '.measure-box{flex:1 1 auto!important;}';
+      '.measure-box{flex:1 0 auto!important;}';
     return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' +
       title.replace(/[<>&"]/g, "") +
       '</title><style>' + styleText + pageRule +
       '.editable-field{border:none!important;background:transparent!important;padding:0!important;}.editable-field:empty{display:none!important;}' +
       '#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}' +
       '</style></head><body>' + sheetClone.outerHTML + redrawScript + '</body></html>';
-  }
-  async function exportScorePNG() {
-    if (!SCORE) { edToast("请先导入乐谱"); return; }
-    const btn = el("btnPrint"), oldText = btn.textContent;
-    btn.disabled = true; btn.textContent = "正在生成 PNG...";
-    try {
-      const title = (SCORE.Title || el("scoreTitle").textContent || "Nota_简谱").trim() || "Nota_简谱";
-      const printHtml = _buildPrintHtml(title);
-      const resp = await fetch("api/export-png", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ html: printHtml, title })
-      });
-      if (!resp.ok) {
-        let errMsg = "PNG 生成失败";
-        try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (e) {}
-        throw new Error(errMsg);
-      }
-      const blob = await resp.blob();
-      await _downloadBlob(blob, title.replace(/[\\/:*?"<>|]+/g, "_") + ".png", "PNG 高清图片", ".png");
-    } catch (err) {
-      const sb = el("statusBar"), st = el("statusText"), pt = el("progressTrack");
-      if (sb && st) { sb.classList.add("visible"); if (pt) pt.style.display = "none"; st.textContent = "❌ PNG 导出失败：" + err.message; }
-      edToast("❌ PNG 导出失败：" + err.message);
-    } finally {
-      btn.disabled = false; btn.textContent = oldText;
-    }
   }
   async function runPdfExport() {
     if (!SCORE) {
@@ -9892,6 +9878,7 @@
     }
     function saveLyricAndAdvance(advance) {
       if (!selectedEvent) return;
+    if (document.querySelector(".auth-overlay.visible, .orig-overlay.visible, .unsaved-modal.open, .ob-overlay.open, .fb-modal.open, #resetAllModal.open, #snapshotOverlay.visible, #shortcutsOverlay.visible")) return;
       const val = lyrInp.value.trim();
       if ((selectedEvent.Lyric || "") !== val) {
         pushEditHistory();
@@ -10069,25 +10056,7 @@
     if (el("btnSaveSnapshotsItem")) el("btnSaveSnapshotsItem").onclick = openSnapshotsModal;
     if (el("snapClose")) el("snapClose").onclick = () => { snapOverlay.classList.remove("visible"); document.body.classList.remove("modal-open"); };
 
-    // 10. Part-Only PDF Export (RH Only / LH Only) + Multi-Tab Booklet PDF Export
-    window.NotaExportPartPdf = async (partSide) => {
-      if (!SCORE || !SCORE.Parts || !SCORE.Parts[0]) { edToast("请先导入乐谱"); return; }
-      const origScore = SCORE;
-      const cloned = JSON.parse(JSON.stringify(SCORE));
-      const targetStaff = partSide === "lh" ? 2 : 1;
-      cloned.Parts[0].StavesCount = 1;
-      (cloned.Parts[0].Measures || []).forEach(m => {
-        m.Events = (m.Events || []).filter(e => (e.Staff || 1) === targetStaff).map(e => Object.assign({}, e, { Staff: 1 }));
-      });
-      const lbl = partSide === "lh" ? "（仅左手）" : "（仅右手）";
-      cloned.Title = (cloned.Title || "Nota_简谱") + lbl;
-      const prevMode = el("optStaffMode").value;
-      SCORE = cloned;
-      el("optStaffMode").value = "melody";
-      renderScore();
-      try { await runPdfExport(); }
-      finally { SCORE = origScore; el("optStaffMode").value = prevMode; renderScore(); }
-    };
+    // 10. Multi-Tab Booklet PDF Export (with full zoom-fit & SVG brace/slur redraw per score!)
     window.NotaExportBookletPdf = async () => {
       const tabs = (typeof scoreTabs !== "undefined" && Array.isArray(scoreTabs)) ? scoreTabs.filter(t => t && t.score) : [];
       if (!tabs.length) { edToast("请先导入至少一份乐谱"); return; }
@@ -10099,18 +10068,32 @@
         const tocRows = tabs.map((t, i) => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #ddd;font-size:14px;"><span>' + (i + 1) + '. ' + ((t.score.Title || t.sourceName || "未命名乐谱").replace(/[<>&"]/g, "")) + '</span><span style="color:#666;">' + ((t.score.Parts && t.score.Parts[0] && t.score.Parts[0].Measures) ? t.score.Parts[0].Measures.length : 0) + ' 小节</span></div>').join("");
         const coverHtml = '<div style="width:728px;min-height:960px;display:flex;flex-direction:column;justify-content:center;padding:48px 36px;box-sizing:border-box;page-break-after:always;"><div style="font-size:13px;letter-spacing:0.18em;color:#86868b;text-transform:uppercase;margin-bottom:10px;">NOTA MUSIC STUDIO COLLECTION</div><h1 style="font-size:34px;font-weight:800;margin:0 0 12px;color:#111;">简谱曲集合集</h1><div style="font-size:14px;color:#666;margin-bottom:36px;">共收录 ' + tabs.length + ' 首乐谱 · 自动排版生成</div><div style="border-top:2px solid #111;padding-top:16px;">' + tocRows + '</div></div>';
         const sections = [];
+        const allSysMeta = [];
         for (let i = 0; i < tabs.length; i++) {
           SCORE = tabs[i].score;
           renderScore();
+          const sysEls = Array.from(el("sheetPaper").querySelectorAll(".system-row"));
+          sysEls.forEach((_, si) => {
+            const pair = (typeof lastSlurPairs !== "undefined" && lastSlurPairs) ? lastSlurPairs[si] : null;
+            allSysMeta.push(pair ? pair.anchors.map(a => ({
+              id: a.id, track: a.track, tieStart: a.tieStart, tieStop: a.tieStop,
+              slurStart: a.slurStart, slurStop: a.slurStop, tupletActual: a.tupletActual, tupletAction: a.tupletAction
+            })) : []);
+          });
           const clone = el("sheetPaper").cloneNode(true);
+          clone.removeAttribute("id");
           clone.classList.add("has-score");
+          clone.querySelectorAll(".selected,.playing,.active-note,.note-edited,.diff-changed,.anomaly-bar").forEach(n => {
+            n.classList.remove("selected", "playing", "active-note", "note-edited", "diff-changed", "anomaly-bar");
+          });
           clone.style.pageBreakAfter = (i < tabs.length - 1) ? "always" : "auto";
           sections.push(clone.outerHTML);
         }
         SCORE = origScore;
         renderScore();
-        const pageRule = '\n@page{size:A4 portrait;margin:10mm 8mm;}html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}.sheet-paper{width:728px!important;max-width:728px!important;box-sizing:border-box!important;box-shadow:none!important;border:none!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important;}.system-row{width:728px;box-sizing:border-box!important;break-inside:avoid;overflow-x:hidden!important;}#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}';
-        const fullHtml = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>Nota_合集曲谱册</title><style>' + styleText + pageRule + '</style></head><body>' + coverHtml + sections.join("") + '</body></html>';
+        const bookletScript = '<script>(function(){const SYS_META=' + JSON.stringify(allSysMeta) + ';const drawBrace=' + drawBrace.toString() + ';const drawSlursOnSystem=' + drawSlursOnSystem.toString() + ';function redrawAll(){const maxW=728;const rows=document.querySelectorAll(".system-row");rows.forEach((sr)=>{sr.style.zoom="";sr.style.width=maxW+"px";const sw=Math.max(sr.scrollWidth,...Array.from(sr.querySelectorAll(".staff-row")).map(el=>el.scrollWidth));if(sw>maxW+1){const z=Math.max(0.28,(maxW-2)/sw);sr.style.width=sw+"px";sr.style.zoom=z.toFixed(4);}});rows.forEach((sr,i)=>{const svg=sr.querySelector(".slur-overlay");if(!svg)return;const raw=SYS_META[i]||[];const anchors=raw.map(a=>Object.assign({},a,{el:sr.querySelector(\'[data-anchor-id="\'+a.id+\'"]\')})).filter(a=>a.el);drawSlursOnSystem(sr,svg,anchors);});}window.addEventListener("load",redrawAll);redrawAll();})();<\/script>';
+        const pageRule = '\n@page{size:A4 portrait;margin:10mm 8mm 12mm 8mm;@bottom-center{content:"— " counter(page) " / " counter(pages) " —";font-family:"Times New Roman",Georgia,serif;font-size:8.5pt;color:#666;}}html,body{height:auto!important;width:728px!important;max-width:728px!important;overflow-x:hidden!important;background:#fff!important;margin:0!important;padding:0!important;}.sheet-paper{width:728px!important;max-width:728px!important;box-sizing:border-box!important;box-shadow:none!important;border:none!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important;}.systems-container{width:728px!important;max-width:728px!important;gap:14px!important;margin-top:8px;}.system-row{width:728px;box-sizing:border-box!important;break-inside:avoid;overflow-x:hidden!important;}.measure-box{flex:1 0 auto!important;}.editable-field{border:none!important;background:transparent!important;padding:0!important;}.editable-field:empty{display:none!important;}#scoreSoftware,.sheet-footer,.empty-state{display:none!important;}';
+        const fullHtml = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>Nota_合集曲谱册</title><style>' + styleText + pageRule + '</style></head><body>' + coverHtml + sections.join("") + bookletScript + '</body></html>';
         const resp = await fetch("api/export-pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: fullHtml, title: "Nota_合集曲谱册" }) });
         if (!resp.ok) throw new Error("合集生成失败");
         const blob = await resp.blob();
